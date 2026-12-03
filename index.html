@@ -428,7 +428,7 @@ var TABS=['flex','recv','customers','works','specs','quotes','calcs','ncalcs','c
 /* ---------- عرض ---------- */
 function sb(){$('#hb').hidden=!(edit!==null||tab!=='home'||$('#doc').className==='show')}
 function nav(){var h='';TABS.forEach(function(k){h+='<button data-t="'+k+'" class="'+(tab===k?'on':'')+'">'+E[k].t+(Array.isArray(db[k])?' ('+db[k].length+')':'')+'</button>'});$('#nav').innerHTML=h}
-function render(){nav();tab==='home'?homeView():tab==='brochure'?brView():tab==='hist'?histView():tab==='fin'?finView():tab==='flex'?flexView():tab==='settings'?settingsView():edit===null?listView():formView();sb()}
+function render(){if(tab!=='fin')finOpen=false;nav();tab==='home'?homeView():tab==='brochure'?brView():tab==='hist'?histView():tab==='fin'?finView():tab==='flex'?flexView():tab==='settings'?settingsView():edit===null?listView():formView();sb()}
 function pushH(){try{history.pushState({f:1},'')}catch(e){}}
 function goBack(){var dd=$('#doc');if(dd.className==='show'){dd.className='';dd.innerHTML='';render();return}if(edit!==null){edit=null;render()}else if(tab!=='home'){tab='home';render()}}
 function back(){if(history.state&&history.state.f)history.back();else goBack()}
@@ -1662,7 +1662,7 @@ function bioOk(cb){
 if(!bioCan()){alert('الجهاز أو المتصفح ده مش بيدعم البصمة (لازم البرنامج يتفتح من رابط https).\nهيتطلب الرقم السري بدلها المرة دي.');if(pinOk())cb();return}
 var id=bioGet();
 if(!id){if(confirm('البصمة مش متفعلة على الجهاز ده.\nتفعّلها دلوقتي؟ (هتحط صباعك مرة واحدة للتسجيل)'))bioReg(function(ok){if(ok)cb()});return}
-navigator.credentials.get({publicKey:{challenge:bioRnd(32),allowCredentials:[{type:'public-key',id:unb64u(id),transports:['internal']}],userVerification:'required',timeout:60000}}).then(function(){cb()}).catch(function(){alert('البصمة ما اتأكدتش - مفيش حاجة اتحذفت.\nلو غيرت الموبايل أو البصمة: الإعدادات ← البصمة ← إعادة التفعيل.')})}
+navigator.credentials.get({publicKey:{challenge:bioRnd(32),allowCredentials:[{type:'public-key',id:unb64u(id),transports:['internal']}],userVerification:'required',timeout:60000}}).then(function(){cb()}).catch(function(){alert('البصمة ما اتأكدتش - العملية اتلغت.\nلو غيرت الموبايل أو البصمة: الإعدادات ← البصمة ← إعادة التفعيل.')})}
 function bioHtml(){var on=!!bioGet();return'<h2>البصمة (للحذف)</h2><div class="g"><p class="note full">أي حذف في البرنامج بيتأكد ببصمة الجهاز (أو بصمة الوجه). التفعيل بيتعمل مرة واحدة على كل جهاز.'+(bioCan()?'':' <b style="color:#c0392b">الجهاز/المتصفح ده مش بيدعم البصمة حالياً.</b>')+'</p><div class="full bar" style="margin:0"><span style="align-self:center;font-weight:700;color:'+(on?'#2e7d32':'#c0392b')+'">'+(on?'✓ البصمة متفعلة':'✗ البصمة مش متفعلة')+'</span><button class="b p" id="bioreg">'+(on?'إعادة التفعيل':'تفعيل البصمة')+'</button>'+(on?'<button class="b" id="biotst">تجربة</button>':'')+'</div></div>'}
 document.addEventListener('click',function(e){if(tab!=='settings')return;var b=e.target.closest('button');if(!b)return;
 if(b.id==='bioreg'){if(!bioCan()){alert('الجهاز أو المتصفح ده مش بيدعم البصمة.');return}bioReg(function(ok){if(ok){alert('تم تفعيل البصمة ✓');settingsView()}})}
@@ -1678,6 +1678,7 @@ else if(b.id==='biotst')bioOk(function(){alert('البصمة شغالة ✓')})}
 '.fnx .k{position:absolute;top:-9px;left:-7px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:#c0392b;font:inherit;font-size:14px;line-height:1;cursor:pointer;padding:0}'+
 '.fna{border:1px dashed var(--line);border-radius:5px;background:none;color:var(--mut);font:inherit;font-size:24px;cursor:pointer;min-height:70px}'+
 '.fns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:4px 0 16px}.fns div{background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:10px;text-align:center}.fns small{color:var(--mut);display:block}.fns b{font-size:19px}'+
+'.fnsum{grid-template-columns:repeat(3,1fr);margin-top:0}.fnsum div:last-child{grid-column:1/-1}.fnsum b{font-size:17px}.fnsum div{padding:8px 4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}'+
 '.fnk{font-size:12px;padding:1px 8px;border-radius:10px;color:#fff;margin-inline-start:6px;font-weight:500}'+
 '.fnm{width:100%;border-collapse:collapse;background:var(--surf);font-size:14px;margin-bottom:16px}.fnm th,.fnm td{border:1px solid var(--line);padding:6px;text-align:center}.fnm th{background:var(--bg)}';
 document.head.appendChild(st)})();
@@ -1693,19 +1694,23 @@ function finSum(){var f=finDb(),r={c:0,u:0,all:0,mon:0,w:0,h:0,months:{}};
 f.acc.forEach(function(a){r[a.k]+=finAccT(a)});
 f.exp.forEach(function(x){var v=fnum(x.v),m=(x.d||'').slice(0,7)||'—';r.all+=v;r[x.c==='h'?'h':'w']+=v;if(m===finMon)r.mon+=v;var M=r.months[m]=r.months[m]||{w:0,h:0};M[x.c==='h'?'h':'w']+=v});return r}
 function finMonName(m){if(!/^\d{4}-\d{2}$/.test(m))return'بدون تاريخ';var N=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];return N[+m.slice(5)-1]+' '+m.slice(0,4)}
-function finView(){var f=finDb(),h='<h2>المالية / الخزنة</h2>';
+var finOpen=false;
+function finLock(){var h='<div class="g" style="text-align:center;padding:30px 14px"><div style="font-size:46px">🔒</div><h2 style="margin:8px 0">المالية / الخزنة مقفولة</h2><p class="note">لازم البصمة علشان تفتح</p><div><button class="b p" id="fnunl" style="font-size:16px;padding:12px 26px">افتح بالبصمة</button></div></div>';$('#m').innerHTML=h}
+function finUnlock(){bioOk(function(){finOpen=true;if(tab==='fin')finView()})}
+document.addEventListener('click',function(e){if(tab!=='fin')return;var b=e.target.closest('button');if(b&&b.id==='fnunl')finUnlock()});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&finOpen){finOpen=false;if(tab==='fin')finLock()}});
+function finView(){if(!finOpen){finLock();if(!navigator.userActivation||navigator.userActivation.isActive)finUnlock();return}var f=finDb(),h='<h2>المالية / الخزنة</h2>';
+h+='<div class="fns fnsum"><div><small>إجمالي المحصل</small><b id="fn_c" style="color:#2e7d32">0</b></div><div><small>إجمالي غير المحصل</small><b id="fn_u" style="color:#c0392b">0</b></div><div><small>الإجمالي الكلي</small><b id="fn_cu">0</b></div><div><small>مصروفات الشهر</small><b id="fn_mon">0</b></div><div><small>مصروفات الشغل</small><b id="fn_w">0</b></div><div><small>مصروفات البيت</small><b id="fn_h">0</b></div><div><small>إجمالي المصروفات</small><b id="fn_all" style="color:#c0392b">0</b></div></div>';
 h+='<h2 style="margin-top:4px">الأرصدة</h2>';
 f.acc.forEach(function(a,i){h+='<div class="fnr"><div class="fnh"><b>'+esc(a.n)+'<span class="fnk" style="background:'+(a.k==='c'?'#2e7d32':'#c0392b')+'">'+(a.k==='c'?'محصل':'غير محصل')+'</span></b><span class="fnt" data-fat="'+i+'">'+fmt(finAccT(a))+'</span></div><div class="fnb">'+
 a.b.map(function(x,j){return'<div class="fnx"><button class="k" data-fax="'+i+':'+j+'" title="حذف">×</button><input class="v" inputmode="decimal" placeholder="0" data-fa="'+i+':'+j+'" data-ff="v" value="'+esc(x.v)+'"><input placeholder="ملاحظة" data-fa="'+i+':'+j+'" data-ff="n" value="'+esc(x.n)+'"></div>'}).join('')+
 '<button class="fna" data-fab="'+i+'" title="مربع جديد">+</button></div><div class="note" data-fas="'+i+'" style="margin:6px 0 0">'+finSub(a)+'</div>'+(i>=FIN_ACC.length?'<div style="text-align:left;margin-top:6px"><button class="b" style="padding:3px 10px;font-size:13px;color:#c0392b" data-fad="'+i+'">حذف البند</button></div>':'')+'</div>'});
 h+='<div class="bar"><button class="b" id="fnadd">+ حساب / بند جديد</button></div>';
-h+='<div class="fns"><div><small>إجمالي المحصل</small><b id="fn_c" style="color:#2e7d32">0</b></div><div><small>إجمالي غير المحصل</small><b id="fn_u" style="color:#c0392b">0</b></div><div><small>الإجمالي الكلي</small><b id="fn_cu">0</b></div></div>';
 h+='<h2>المصروفات</h2><div class="bar" style="align-items:center"><label style="margin:0">الشهر <input type="month" id="fnmon" value="'+finMon+'" style="width:auto;display:inline-block;margin:0 4px"></label><button class="b p" id="fnexp">+ مصروف جديد</button></div>';
 var L=f.exp.map(function(x,i){return{x:x,i:i}}).filter(function(o){return(o.x.d||'').slice(0,7)===finMon||!o.x.d});
 h+='<div class="fnr"><div class="fnh"><b>مصروفات '+finMonName(finMon)+'</b><span class="fnt" id="fn_mon2">0</span></div><div class="fnb" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+
 L.map(function(o){var x=o.x,i=o.i;return'<div class="fnx"><button class="k" data-fex="'+i+'" title="حذف">×</button><input class="v" inputmode="decimal" placeholder="0" data-fe="'+i+'" data-ff="v" value="'+esc(x.v)+'"><input placeholder="قيد الصرف (اتصرف على إيه)" data-fe="'+i+'" data-ff="t" value="'+esc(x.t)+'"><select data-fe="'+i+'" data-ff="c"><option value="w"'+(x.c!=='h'?' selected':'')+'>شغل</option><option value="h"'+(x.c==='h'?' selected':'')+'>بيت</option></select><select data-fe="'+i+'" data-ff="a" title="يتخصم من"'+(x.a?'':' style="border-color:#c0392b"')+'><option value="">يتخصم من: —</option>'+f.acc.map(function(a){return'<option value="'+a.id+'"'+(x.a===a.id?' selected':'')+'>من: '+esc(a.n)+'</option>'}).join('')+'</select><input type="date" data-fe="'+i+'" data-ff="d" value="'+esc(x.d)+'" style="margin:0"></div>'}).join('')+
 '<button class="fna" id="fnexp2" title="مصروف جديد">+</button></div></div>';
-h+='<div class="fns"><div><small>مصروفات الشهر</small><b id="fn_mon">0</b></div><div><small>مصروفات الشغل</small><b id="fn_w">0</b></div><div><small>مصروفات البيت</small><b id="fn_h">0</b></div><div><small>إجمالي المصروفات</small><b id="fn_all" style="color:#c0392b">0</b></div></div>';
 h+='<h2>المصروفات الشهرية</h2><div id="fn_tbl"></div>';
 $('#m').innerHTML=h;finTot()}
 function finTot(){var r=finSum(),f=finDb(),S=function(id,v){var n=document.getElementById(id);if(n)n.textContent=fmt(v)};
