@@ -119,6 +119,22 @@ h2{font-size:16px;margin:0 0 10px}
 .gd>.ic{margin:8px}
 .dt{width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);background:transparent;padding:0;cursor:pointer;flex:none}
 .dt.on{background:#2e9e5b;border-color:#2e9e5b}
+.lh.w{background:#fff;color:#004b85;border-bottom:6px solid #e8a317}.lh.w .lh2 span{color:#1b2430}
+.fo.w{background:#fff;color:#1b2430;border-top:5px solid #e8a317}
+#doc .rct{text-align:center;font-size:21px;font-weight:800;margin:6px 0 10px}
+#doc .rcm{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;font-weight:600;margin:6px 0}
+#doc .rcn{color:#c0392b;letter-spacing:1px}
+#doc table.rc{border:1.5px solid #000;margin:8px 0 10px;width:100%}
+#doc table.rc th{border:1px solid #000;background:#eceff1;text-align:center;font-size:14px;padding:6px}
+#doc table.rc td{border:1px solid #000;height:9mm;padding:2px 8px;vertical-align:middle}
+#doc table.rc td.rn,#doc table.rc td.rq{text-align:center}
+#doc table.rc td.rn{width:9%}#doc table.rc td.rq{width:15%}#doc table.rc td.rt{width:24%}
+#doc table.rc tr.rf td{background:#e0e3e6;font-weight:700;text-align:center}
+#doc .dsh{border-top:2px solid #000;margin:0 6px}
+#doc .rsg{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:14px;font-weight:600;line-height:2}
+#doc .rsg>div{flex:1}
+#doc .rl{display:inline-block;border-bottom:1px dotted #000;min-width:45mm}
+@media print{#doc .rct{font-size:17pt}#doc .rcm,#doc .rsg{font-size:12pt}#doc table.rc td,#doc table.rc th{font-size:11.5pt}}
 </style>
 <style id="nst">
 .nd{display:grid;grid-template-columns:2fr 1fr;gap:8px}
@@ -328,7 +344,7 @@ if(!db.ncalcs)db.ncalcs=[];if(!db.nbelts)db.nbelts={};if(!db.works)db.works=[];i
 if(!db.set)db.set={wm:true};
 db.set.co=Object.assign({},CO_DEF,db.set.co||{});
 if(/محمد صالح/.test(db.set.co.signer||''))db.set.co.signer='م / محمد صلاح';
-['customers','specs','quotes','calcs','brochures'].forEach(function(k){if(!db[k])db[k]=[]});
+['customers','specs','quotes','calcs','brochures','recv'].forEach(function(k){if(!db[k])db[k]=[]});
 db.customers.forEach(function(c){if(!c.contacts){c.contacts=[];if(c.contact||c.phone||c.email)c.contacts.push({id:uid(),name:c.contact||'',role:'',phone:c.phone||'',phone2:'',email:c.email||'',email2:''})}});
 db.specs.forEach(migSpec);db.quotes.forEach(migQuote)}
 try{var t=JSON.parse(localStorage.getItem(KEY));if(t)Object.assign(db,t)}catch(e){}
@@ -399,10 +415,13 @@ hay:function(o){return [o.name,o.btype,o.fmat,cn(o.customer),(o.rows||[]).map(fu
 works:{t:'الأعمال المطلوبة',n:'عمل مطلوب جديد',f:[['name','اسم المشروع / الموضوع (عربي)','text','full'],['nameEn','Project / Subject (English)','text','full'],['customer','العميل','cust'],['contact','المسؤول','cont'],['attns','المسؤولين','attns','full'],['sysn','اسم المنظومة (عربي) — في حالة أكثر من سير','text','full'],['sysnEn','System name (English)','text','full'],['no','رقم العرض'],['date','التاريخ','date'],['lang','لغة الطباعة','sel',LANGS],['tax','ضريبة القيمة المضافة % (صفر = بدون)','number'],['fmode','شكل العرض المالي (الصفحة الأخيرة)','sel',[['both','مفصل + مجمل'],['detail','مفصل فقط'],['sum','مجمل فقط']]]],
 lab:function(o){return (o.name||'بدون اسم')+' • '+cn(o.customer)},sub:function(o){return (o.no||'')+' • '+(o.reqs||[]).filter(wHas).length+' طلب • الإجمالي: '+fmt(total(o).g)},
 hay:function(o){return [o.no,o.name,o.nameEn,cn(o.customer),(o.reqs||[]).map(function(r){return [r.sname,r.snameEn,r.type].join(' ')}).join(' ')].join(' ')}},
+recv:{t:'إذن استلام',n:'إذن استلام جديد',f:[['no','رقم الإذن'],['date','التاريخ','date'],['customer','العميل (اختياري)','cust'],['to','المطلوب من السيد (لو فاضي بيظهر اسم العميل)','text','full'],['rcv','اسم المستلم (اختياري)'],['dlv','اسم المسلم (فاضي = اسم المسؤول من الإعدادات)'],['minr','أقل عدد صفوف في الورقة','number'],['dash','قفل الباقي بشرطة (—) بعد آخر بند','sel',[['1','نعم'],['','لا']]],['tot','صف الإجمالي','sel',[['','فارغ (يتكتب باليد)'],['sum','مجموع الكميات'],['none','بدون صف']]],['stamp','ختم الشركة','sel',[['','بدون ختم'],['1','بختم الشركة']]]],
+lab:function(o){return(o.no||'إذن')+' • '+((o.to||'').trim()||cn(o.customer))},sub:function(o){return(o.date||'')+' • '+(o.items||[]).filter(function(x){return(x.desc||'').trim()}).length+' بند'},
+hay:function(o){return[o.no,o.to,o.rcv,cn(o.customer),(o.items||[]).map(function(i){return i.desc+' '+i.note}).join(' ')].join(' ')}},
 flex:{t:'التوصيف المرن'},
 settings:{t:'⚙'}
 };
-var TABS=['flex','customers','works','specs','quotes','calcs','ncalcs','catalog','settings'];
+var TABS=['flex','recv','customers','works','specs','quotes','calcs','ncalcs','catalog','settings'];
 
 /* ---------- عرض ---------- */
 function sb(){$('#hb').hidden=!(edit!==null||tab!=='home'||$('#doc').className==='show')}
@@ -434,6 +453,7 @@ if(tab==='quotes'){o.no='Q-'+year()+'-'+pad(db.quotes.length+1);o.lang='ar';o.ta
 if(tab==='calcs'){o.ovh=10;o.profit=20;o.lines=TPL.filter(function(t){return !t.ty}).map(tlLine);o.bkg=15}
 if(tab==='ncalcs'){o.rows=nRows();o.nlu='mm';o.nwu='mm';o.nhu='mm';o.date=today()}
 if(tab==='works'){o.no='W-'+year()+'-'+pad(db.works.length+1);o.lang='ar';o.tax=0;o.fmode='both';o.reqs=[wReqNew()];o.xitems=[];o.items=[];o.terms2=defTerms()}
+if(tab==='recv'){o.no='IN-'+year()+'-'+pad(db.recv.length+1);o.date=today();o.dash='1';o.minr=13;o.tot='';o.stamp='';o.items=[rcvNew()]}
 if(tab==='catalog'){o.cat='other';o.mode='unit';o.dens='7.85';o.price=0}
 if(tab==='specs'||tab==='quotes'||tab==='calcs'||tab==='works'){o.date=today();if(cf)o.customer=cf}
 return o}
@@ -547,8 +567,8 @@ h+='<div class="r"><span>إجمالي الخامات والتصنيع</span><spa
 if(L_>0)h+='<div class="r"><span>تكلفة المتر الطولي للمنتج</span><span>'+fmt(t.ct/L_)+'</span></div><div class="r"><span>سعر بيع المتر الطولي</span><span>'+fmt(t.p/L_)+'</span></div>';
 $('#ct').innerHTML=h}
 function related(){var h='';[['works','الأعمال المطلوبة'],['quotes','عروض الأسعار'],['specs','المواصفات'],['calcs','حسابات التكلفة']].forEach(function(p){var a=db[p[0]].filter(function(o){return o.customer===cur.id});if(a.length){h+='<h2>'+p[1]+' ('+a.length+')</h2>';a.forEach(function(o){h+='<div class="item" data-j="'+p[0]+':'+o.id+'"><div>'+esc(E[p[0]].lab(o))+'<small>'+esc(E[p[0]].sub(o))+'</small></div></div>'})}});return h}
-function formView(keep){var e=E[tab],y=window.scrollY,x={customers:contactsHtml,specs:specExtra,quotes:quoteExtra,calcs:linesHtml,ncalcs:nHtml,works:wHtml}[tab];
-var h='<h2>'+(edit==='new'?e.n:'تعديل')+'</h2><div class="g">'+e.f.map(function(f){return field(f,cur)}).join('')+(x?x():'')+'</div><div class="bar"><button class="b p" id="sv">حفظ</button>'+(tab==='specs'||tab==='quotes'||tab==='works'?'<button class="b'+(tab==='works'?' p':'')+'" id="pr">'+(tab==='works'?'معاينة وطباعة العرض الفني والمالي':'معاينة وطباعة')+'</button>':'')+(tab==='calcs'?'<button class="b p" id="aut">ملء الأعداد والموتور تلقائياً</button><button class="b" id="toq">تحويل لعرض سعر</button><button class="b" id="tos">إنشاء مواصفة فنية</button><button class="b p" id="tqs">عرض فني ومالي</button>':'')+(tab==='ncalcs'?'<button class="b p" id="nimp">⬇ سحب البنود من التوصيف المرن</button><button class="b p" id="nq">عرض سعر فني ومالي</button>':'')+'<button class="b" id="bk">رجوع</button>'+(edit!=='new'?'<button class="b" id="dl">حذف</button>':'')+'</div>';
+function formView(keep){var e=E[tab],y=window.scrollY,x={customers:contactsHtml,specs:specExtra,quotes:quoteExtra,calcs:linesHtml,ncalcs:nHtml,works:wHtml,recv:rcvHtml}[tab];
+var h='<h2>'+(edit==='new'?e.n:'تعديل')+'</h2><div class="g">'+e.f.map(function(f){return field(f,cur)}).join('')+(x?x():'')+'</div><div class="bar"><button class="b p" id="sv">حفظ</button>'+(tab==='specs'||tab==='quotes'||tab==='works'||tab==='recv'?'<button class="b'+(tab==='works'?' p':'')+'" id="pr">'+(tab==='works'?'معاينة وطباعة العرض الفني والمالي':'معاينة وطباعة')+'</button>':'')+(tab==='calcs'?'<button class="b p" id="aut">ملء الأعداد والموتور تلقائياً</button><button class="b" id="toq">تحويل لعرض سعر</button><button class="b" id="tos">إنشاء مواصفة فنية</button><button class="b p" id="tqs">عرض فني ومالي</button>':'')+(tab==='ncalcs'?'<button class="b p" id="nimp">⬇ سحب البنود من التوصيف المرن</button><button class="b p" id="nq">عرض سعر فني ومالي</button>':'')+'<button class="b" id="bk">رجوع</button>'+(edit!=='new'?'<button class="b" id="dl">حذف</button>':'')+'</div>';
 if(tab==='customers'&&edit!=='new')h+=related();
 $('#m').innerHTML=h;if(tab==='quotes'||tab==='works')tt();if(tab==='calcs')ctt();if(tab==='ncalcs')ntt();window.scrollTo(0,keep?y:0)}
 function settingsView(){var co=db.set.co,F=[['slogan','الشعار النصي (عربي)'],['sloganEn','Slogan (English)'],['addr','العنوان (عربي)'],['addrEn','Address (English)'],['phones','التليفونات'],['email','الإيميل'],['signer','اسم المسؤول (التوقيع)'],['signerPhone','تليفون المسؤول']];
@@ -622,7 +642,7 @@ if(pl)pg.push(pl);return pg}
 function renderDoc(m0){var d=$('#doc'),m=dLangT(cur),mf=dLangF(cur);d.dir=(docPart==='both'?(m==='en'&&mf==='en'):(docPart==='fin'?mf:m)==='en')?'ltr':'rtl';
 d.innerHTML='<div class="nop tb"><button class="p" id="pp">طباعة / PDF</button><button id="ph">حفظ كملف HTML</button><button id="px">حفظ Excel (.xls)</button>'+(hE()?(docPart==='both'?'<button id="pe">✎ تعديل على العرض</button><button id="pra">＋ صف</button><button id="prd">حذف صف</button><button id="pst">ختم</button>':'')+'<button id="pf">تعديل البيانات</button>'+(cur.htmlEdit&&docPart==='both'?'<button id="pg">إعادة توليد</button>':''):'')+(tab==='quotes'||tab==='works'?'<select id="pk">'+opts(PARTS,docPart)+'</select>':'')+(tab==='quotes'||tab==='works'?(docPart!=='fin'?'<select id="plt">'+opts(LT,m)+'</select>':'')+(docPart!=='tech'?'<select id="plf">'+opts(LF,mf)+'</select>':''):'<select id="pl">'+opts(LANGS,m)+'</select>')+'<button id="pc">رجوع →</button></div>'+(tab==='works'?internalPanel(cur):'')+'<div id="pbody">'+(hE()&&cur.htmlEdit&&docPart==='both'?cur.htmlEdit:docHtml(cur,tab,m,docPart,mf))+'</div>';
 d.className='show';window.scrollTo(0,0);sb()}
-function showDoc(){docPart='both';save();if(hE()&&cur.htmlEdit&&!confirm('في تعديل يدوي محفوظ على العرض.\nموافق = عرضه زي ما هو\nإلغاء = إعادة توليده من البيانات (بيمسح التعديل اليدوي)')){delete cur.htmlEdit;save()}pushH();renderDoc(cur.lang||'ar');if(cur.fixed&&!cur.htmlEdit){var pe=$('#pe');if(pe)pe.click()}}
+function showDoc(){if(tab==='recv'){save();pushH();rcvRender();return}docPart='both';save();if(hE()&&cur.htmlEdit&&!confirm('في تعديل يدوي محفوظ على العرض.\nموافق = عرضه زي ما هو\nإلغاء = إعادة توليده من البيانات (بيمسح التعديل اليدوي)')){delete cur.htmlEdit;save()}pushH();renderDoc(cur.lang||'ar');if(cur.fixed&&!cur.htmlEdit){var pe=$('#pe');if(pe)pe.click()}}
 function dlHtml(){var o=cur,m=docPart==='fin'?dLangF(o):dLangT(o),css=document.querySelector('style').textContent,h='<!DOCTYPE html><html lang="'+(m==='en'?'en':'ar')+'" dir="'+(m==='en'?'ltr':'rtl')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(o.no||'document')+'</title><style>'+css+'</style></head><body style="background:#fff;color:#000;font-family:Tahoma,Arial,sans-serif"><div class="nop" style="padding:10px"><button onclick="window.print()" style="padding:10px 16px">طباعة / حفظ PDF</button></div><section id="doc" style="display:block">'+$('#pbody').outerHTML.replace(' contenteditable="true"','').replace(' contenteditable="false"','')+'</section></body></html>';
 dl(h,(o.no||'document')+'.html','text/html')}
 /* ---- تصدير Excel (صيغة تفتح على Excel 2000/2003 وما بعده) ---- */
@@ -924,7 +944,7 @@ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5
 home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
 bars:'<path d="M6 20V10M12 20V4M18 20v-7"/>',book:'<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4V4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7V4z"/>'};
 function ic(n){return'<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC[n]||'')+'</svg>'}
-var HT=[['flex','التوصيف المرن','spark','#1fa588'],['works','الأعمال المطلوبة','brief','#4a3fdc'],['customers','العملاء','users','#7b4fd6'],['hist','سابقة الأعمال','img','#00838f'],['quotes','عروض الأسعار','tag','#e8872a'],['brochure','بروشور','book','#c2185b'],['specs','المواصفات','doc','#2e7d4f'],['calcs','الحاسبة','calc','#c4410f'],['ncalcs','الحاسبة الجديدة','calc','#1a6fe3'],['catalog','أرشيف الأسعار','box','#8a5a2b'],['settings','الإعدادات','gear','#0f7a6b']];
+var HT=[['flex','التوصيف المرن','spark','#1fa588'],['works','الأعمال المطلوبة','brief','#4a3fdc'],['customers','العملاء','users','#7b4fd6'],['hist','سابقة الأعمال','img','#00838f'],['quotes','عروض الأسعار','tag','#e8872a'],['brochure','بروشور','book','#c2185b'],['specs','المواصفات','doc','#2e7d4f'],['recv','إذن استلام','box','#00796b'],['calcs','الحاسبة','calc','#c4410f'],['ncalcs','الحاسبة الجديدة','calc','#1a6fe3'],['catalog','أرشيف الأسعار','box','#8a5a2b'],['settings','الإعدادات','gear','#0f7a6b']];
 function homeView(){var h='<div class="tg">'+HT.map(function(t){var c=Array.isArray(db[t[0]])?' ('+db[t[0]].length+')':'';return'<button class="tl2" data-t="'+t[0]+'"><span class="ti" style="background:'+t[3]+'">'+ic(t[2])+'</span><span>'+t[1]+c+'</span></button>'}).join('')+'</div>';
 var qv=0;db.quotes.forEach(function(q){qv+=total(q).g});db.works.forEach(function(w){qv+=total(w).g});
 h+='<h2 style="margin:16px 4px 8px">ملخص</h2><div class="g" style="grid-template-columns:repeat(3,1fr);text-align:center;gap:6px"><div><b style="font-size:20px">'+db.customers.length+'</b><br><small style="color:var(--mut)">عميل</small></div><div><b style="font-size:20px">'+(db.quotes.length+db.works.length)+'</b><br><small style="color:var(--mut)">عرض</small></div><div><b style="font-size:20px;color:var(--acc)">'+fmt(qv)+'</b><br><small style="color:var(--mut)">إجمالي العروض</small></div></div>';
@@ -1623,6 +1643,33 @@ document.addEventListener('change',function(e){var x=e.target;if(tab!=='hist'||!
 hLoad();
 
 render();
+
+/* ========== إذن استلام بضاعة ========== */
+function rcvNew(){return{desc:'',qty:'',note:''}}
+function rcvHtml(){if(!cur.items||!cur.items.length)cur.items=[rcvNew()];
+var h='<div class="full"><h2>البنود</h2><p class="note">الترقيم تلقائي: كل بند بيتطبع برقمه وقدامه البيان والكمية والملاحظات.'+(db.set.stamp?'':' (علشان الختم يظهر ارفع صورته من ⚙ الإعدادات)')+'</p>';
+cur.items.forEach(function(i,n){h+='<div class="ic"><div class="ig"><label style="grid-column:1/-1">'+(n+1)+' - البيان<input data-ri="'+n+'" data-rc="desc" value="'+esc(i.desc)+'"></label><label>الكمية<input data-ri="'+n+'" data-rc="qty" value="'+esc(i.qty)+'"></label><label>الملاحظات<input data-ri="'+n+'" data-rc="note" value="'+esc(i.note)+'"></label></div><div class="lf"><span><button class="b" data-rmu="'+n+'" aria-label="لفوق">↑</button> <button class="b" data-rmd="'+n+'" aria-label="لتحت">↓</button></span><button class="b" data-rdel="'+n+'">حذف البند</button></div></div>'});
+return h+'<div class="bar"><button class="b p" id="rai">+ بند</button></div></div>'}
+function rcvDoc(o){var it=(o.items||[]).filter(function(x){return String(x.desc||'').trim()||String(x.qty||'').trim()||String(x.note||'').trim()}),
+dash=o.dash==='1',nn=Math.max(num(o.minr)||13,it.length+(dash?1:0)),tot=o.tot||'',stp=o.stamp==='1'&&!!db.set.stamp,sum=0,rows='';
+var to=(o.to||'').trim()||(o.customer?cn(o.customer):'');
+for(var i=0;i<nn;i++){var x=it[i];
+if(x){sum+=num(x.qty);rows+='<tr><td class="rn">'+(i+1)+'</td><td class="rd">'+esc(x.desc)+'</td><td class="rq">'+esc(x.qty)+'</td><td class="rt">'+esc(x.note)+'</td></tr>'}
+else if(dash&&i===it.length)rows+='<tr><td class="rn"></td><td><div class="dsh"></div></td><td><div class="dsh"></div></td><td><div class="dsh"></div></td></tr>';
+else rows+='<tr><td class="rn"></td><td></td><td></td><td></td></tr>'}
+if(tot!=='none')rows+='<tr class="rf"><td colspan="2">الإجمالي</td><td>'+(tot==='sum'&&sum?fmt(sum):'')+'</td><td></td></tr>';
+var body='<div class="rct">إذن استلام بضاعة</div><div class="rcm"><span>رقم: <b class="rcn">'+esc(o.no)+'</b></span><span>التاريخ: '+esc(o.date)+'</span></div><div class="rcm"><span>المطلوب من السيد: '+(to?'<b>'+esc(to)+'</b>':'<span class="rl" style="min-width:90mm"></span>')+'</span></div>'
++'<table class="rc"><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الملاحظات</th></tr>'+rows+'</table>'
++'<div class="rsg"><div>المستلم : '+(o.rcv?esc(o.rcv):'<span class="rl"></span>')+'</div><div class="sgn'+(stp?' hs':'')+'">المسلم : شركة رول تك<br>'+esc(o.dlv||db.set.co.signer)+(stp?'<img class="stp" src="'+esc(db.set.stamp)+'" alt="" style="width:'+(num(db.set.stampW)||38)+'mm">':'')+'</div></div>';
+return(db.set.wm!==false?'<img class="wm" src="'+WM+'" alt="">':'')+'<table class="pg" dir="rtl"><thead><tr><td>'+lh('ar').replace('class="lh"','class="lh w"')+'</td></tr></thead><tbody><tr><td class="pgb">'+body+'</td></tr></tbody><tfoot><tr><td>'+fo('ar').replace('class="fo"','class="fo w"')+'</td></tr></tfoot></table>'}
+function rcvRender(){var d=$('#doc');d.dir='rtl';d.innerHTML='<div class="nop tb"><button class="p" id="pp">طباعة / PDF</button><button id="ph">حفظ كملف HTML</button><button id="pc">رجوع للتعديل →</button></div><div id="pbody">'+rcvDoc(cur)+'</div>';d.className='show';window.scrollTo(0,0);sb()}
+document.addEventListener('input',function(e){if(tab!=='recv'||edit===null)return;var d=e.target.dataset;if(d&&d.ri!==undefined&&cur.items&&cur.items[+d.ri])cur.items[+d.ri][d.rc]=e.target.value});
+document.addEventListener('click',function(e){if(tab!=='recv'||edit===null)return;var b=e.target.closest('button');if(!b||!cur.items)return;var d=b.dataset,i,t;
+if(b.id==='rai'){collect();cur.items.push(rcvNew());formView(true)}
+else if(d.rdel!==undefined){collect();cur.items.splice(+d.rdel,1);if(!cur.items.length)cur.items.push(rcvNew());formView(true)}
+else if(d.rmu!==undefined){collect();i=+d.rmu;if(i>0){t=cur.items[i];cur.items[i]=cur.items[i-1];cur.items[i-1]=t}formView(true)}
+else if(d.rmd!==undefined){collect();i=+d.rmd;if(i<cur.items.length-1){t=cur.items[i];cur.items[i]=cur.items[i+1];cur.items[i+1]=t}formView(true)}});
+
 /* ملف واحد فقط: مفيش sw.js. بنشيل أي Service Worker وكاش قديم متسجل من النسخ السابقة */
 try{if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){if(/^rolltech-/.test(n))caches.delete(n)})}).catch(function(){})}catch(e){}
 })();
