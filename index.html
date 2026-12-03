@@ -36,7 +36,7 @@ button.b{font:inherit;font-weight:500;padding:9px 16px;border-radius:4px;border:
 button.p{background:var(--acc);color:#1b2430;border-color:var(--acc);font-weight:700}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
 .top{display:flex;gap:8px;margin-bottom:12px}.top input,.top select{margin:0}
-.item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.item.sel{border-color:#c0392b;background:rgba(192,57,43,.09)}.item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
 .item small{color:var(--mut);display:block}
 .tag{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:1px 9px;color:var(--mut);white-space:nowrap}
 .empty{color:var(--mut);text-align:center;padding:30px 10px}
@@ -434,14 +434,17 @@ function back(){if(history.state&&history.state.f)history.back();else goBack()}
 window.addEventListener('popstate',goBack);
 function custOpts(v){return db.customers.map(function(x){return'<option value="'+x.id+'"'+(v===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')}
 function opts(list,v){var f=false,h=list.map(function(x){var a=Array.isArray(x)?x:[x,x];if(a[0]===v)f=true;return'<option value="'+esc(a[0])+'"'+(a[0]===v?' selected':'')+'>'+esc(a[1])+'</option>'}).join('');if(v&&!f)h+='<option value="'+esc(v)+'" selected>'+esc(v)+'</option>';return h}
-function listView(){var e=E[tab],a=db[tab].filter(function(o){if(cf&&o.customer!==cf&&(tab==='specs'||tab==='quotes'||tab==='calcs'||tab==='works'))return false;if(cf&&tab==='catalog'&&o.cat!==cf)return false;return !q||e.hay(o).toLowerCase().indexOf(q.toLowerCase())>-1});
+var SEL=null,SELTAB='';
+function pinOk(){var p=prompt('اكتب الرقم السري علشان تحذف');if(p===null)return false;if(String(p).trim()!=='4567'){alert('الرقم السري غلط - مفيش حاجة اتحذفت');return false}return true}
+function listView(){if(SELTAB!==tab){SEL=null;SELTAB=tab}var e=E[tab],a=db[tab].filter(function(o){if(cf&&o.customer!==cf&&(tab==='specs'||tab==='quotes'||tab==='calcs'||tab==='works'))return false;if(cf&&tab==='catalog'&&o.cat!==cf)return false;return !q||e.hay(o).toLowerCase().indexOf(q.toLowerCase())>-1});
 var h='<div class="top"><input id="q" placeholder="بحث..." value="'+esc(q)+'"><button class="b p" id="add">+ '+e.n+'</button>'+(tab==='quotes'?'<button class="b" id="fixq">📄 صيغة ثابتة</button>':'')+(tab==='specs'?'<button class="b" id="msp">📑 استخراج عدة مواصفات</button>':'')+'</div>';
+if(db[tab].length)h+='<div class="top">'+(SEL?'<button class="b" id="seld" style="color:#c0392b">🗑 حذف المحدد ('+Object.keys(SEL).length+')</button><button class="b" id="sela">تحديد الكل</button><button class="b" id="selx">إلغاء التحديد</button>':'<button class="b" id="selm">☑ تحديد وحذف</button>')+'</div>';
 if(tab==='specs'||tab==='quotes'||tab==='calcs'||tab==='works')h+='<div class="top"><select id="cf"><option value="">كل العملاء</option>'+custOpts(cf)+'</select></div>';
 if(tab==='catalog')h+='<div class="top"><select id="cf"><option value="">كل الأقسام</option>'+opts(CATSEL,cf)+'</select></div>';
 if(tab==='catalog')a=a.slice().sort(function(x,y){var k=Object.keys(CATS);return k.indexOf(x.cat)-k.indexOf(y.cat)});
 if(!a.length)h+='<div class="empty">'+(db[tab].length?'مفيش نتائج.':'لسه مفيش '+e.t+'. اضغط "'+e.n+'" للبداية.')+'</div>';
 a.forEach(function(o){var tg='';if(tab==='quotes')tg=fmt(total(o).g);else if(tab==='customers')tg=db.quotes.filter(function(x){return x.customer===o.id}).length+' عرض';else if(tab==='calcs')tg=fmt(ctot(o).p);else if(tab==='works')tg=fmt(total(o).g);
-h+='<div class="item" data-o="'+o.id+'"><div>'+esc(e.lab(o))+'<small>'+esc(e.sub(o))+'</small></div>'+(tg?'<span class="tag">'+esc(tg)+'</span>':'')+'</div>'});
+h+='<div class="item'+(SEL&&SEL[o.id]?' sel':'')+'" data-o="'+o.id+'"><div>'+(SEL?(SEL[o.id]?'☑ ':'☐ '):'')+esc(e.lab(o))+'<small>'+esc(e.sub(o))+'</small></div>'+(tg?'<span class="tag">'+esc(tg)+'</span>':'')+'</div>'});
 $('#m').innerHTML=h;
 var qi=$('#q');qi.oninput=function(){q=qi.value;var p=qi.selectionStart;listView();var n=$('#q');n.focus();n.setSelectionRange(p,p)};
 $('#add').onclick=function(){edit='new';cur=blank();pushH();render()}}
@@ -749,7 +752,7 @@ else if(d.o){edit=d.o;cur=clone(db[tab].filter(function(x){return x.id===d.o})[0
 else if(b.id==='sv'){save();render()}
 else if(b.id==='bk'||b.id==='hb'||b.id==='pc')back();
 else if(b.id==='pr')showDoc();else if(b.id==='pp')window.print();else if(b.id==='ph')dlHtml();
-else if(b.id==='dl'&&confirm('تأكيد الحذف؟')){db[tab]=db[tab].filter(function(x){return x.id!==cur.id});wr();back()}
+else if(b.id==='dl'&&pinOk()&&confirm('تأكيد الحذف؟')){db[tab]=db[tab].filter(function(x){return x.id!==cur.id});wr();back()}
 else if(b.id==='ai'){collect();cur.items.push(newItem());formView(true)}
 else if(d.x!==undefined){collect();cur.items.splice(+d.x,1);if(!cur.items.length)cur.items.push(newItem());formView(true)}
 else if(b.id==='fs'){collect();specItems();formView(true)}
@@ -1676,6 +1679,17 @@ var rsd=null;
 document.addEventListener('pointerdown',function(e){var s=e.target.closest?e.target.closest('.rstp'):null;if(!s)return;e.preventDefault();var b=s.parentNode.getBoundingClientRect();rsd={s:s,b:b,x:e.clientX,y:e.clientY,l:s.offsetLeft,t:s.offsetTop};try{s.setPointerCapture(e.pointerId)}catch(x){}});
 document.addEventListener('pointermove',function(e){if(!rsd)return;var l=rsd.l+e.clientX-rsd.x,t=rsd.t+e.clientY-rsd.y;rsd.s.style.left=(l/rsd.b.width*100)+'%';rsd.s.style.top=(t/rsd.b.height*100)+'%';e.preventDefault()});
 document.addEventListener('pointerup',function(){if(!rsd)return;cur.sx=parseFloat(rsd.s.style.left);cur.sy=parseFloat(rsd.s.style.top);rsd=null;save()});
+
+
+document.addEventListener('click',function(e){if(edit!==null||!$('#m'))return;var b=e.target.closest('button,.item');if(!b||!$('#m').contains(b))return;
+if(b.id==='selm'){SEL={};listView()}
+else if(b.id==='selx'){SEL=null;listView()}
+else if(b.id==='sela'){SEL={};document.querySelectorAll('#m .item').forEach(function(n){SEL[n.dataset.o]=1});listView()}
+else if(b.id==='seld'){var ids=Object.keys(SEL||{});if(!ids.length){alert('حدد عنصر واحد على الأقل');return}
+if(pinOk()&&confirm('حذف '+ids.length+' عنصر نهائياً؟')){db[tab]=db[tab].filter(function(x){return !SEL[x.id]});wr();SEL=null;listView()}}
+else if(b.classList.contains('item')&&SEL){var id=b.dataset.o;if(SEL[id])delete SEL[id];else SEL[id]=1;listView()}
+else return;
+e.stopImmediatePropagation();e.preventDefault()},true);
 
 /* ملف واحد فقط: مفيش sw.js. بنشيل أي Service Worker وكاش قديم متسجل من النسخ السابقة */
 try{if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){if(/^rolltech-/.test(n))caches.delete(n)})}).catch(function(){})}catch(e){}
