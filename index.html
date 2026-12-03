@@ -126,7 +126,8 @@ h2{font-size:16px;margin:0 0 10px}
 #doc .rcn{color:#c0392b;letter-spacing:1px}
 #doc table.rc{border:1.5px solid #000;margin:8px 0 10px;width:100%}
 #doc table.rc th{border:1px solid #000;background:#eceff1;text-align:center;font-size:14px;padding:6px}
-#doc table.rc td{border:1px solid #000;height:9mm;padding:2px 8px;vertical-align:middle}
+#doc table.rc td{border:1px solid #000;height:var(--rh,9mm);padding:0 8px;vertical-align:middle;line-height:1.25}
+#doc table.pg.rcv{break-after:auto;page-break-after:auto}.rbd{position:relative}.rstp{position:absolute;height:auto;max-width:none;mix-blend-mode:multiply;transform:rotate(-8deg);opacity:.95;cursor:move;touch-action:none;z-index:5;-webkit-print-color-adjust:exact;print-color-adjust:exact}@media screen{.rstp{outline:1px dashed #e8a317}}
 #doc table.rc td.rn,#doc table.rc td.rq{text-align:center}
 #doc table.rc td.rn{width:9%}#doc table.rc td.rq{width:15%}#doc table.rc td.rt{width:24%}
 #doc table.rc tr.rf td{background:#e0e3e6;font-weight:700;text-align:center}
@@ -1658,10 +1659,10 @@ if(x){sum+=num(x.qty);rows+='<tr><td class="rn">'+(i+1)+'</td><td class="rd">'+e
 else if(dash&&i===it.length)rows+='<tr><td class="rn"></td><td><div class="dsh"></div></td><td><div class="dsh"></div></td><td><div class="dsh"></div></td></tr>';
 else rows+='<tr><td class="rn"></td><td></td><td></td><td></td></tr>'}
 if(tot!=='none')rows+='<tr class="rf"><td colspan="2">الإجمالي</td><td>'+(tot==='sum'&&sum?fmt(sum):'')+'</td><td></td></tr>';
-var body='<div class="rct">إذن استلام بضاعة</div><div class="rcm"><span>رقم: <b class="rcn">'+esc(o.no)+'</b></span><span>التاريخ: '+esc(o.date)+'</span></div><div class="rcm"><span>المطلوب من السيد: '+(to?'<b>'+esc(to)+'</b>':'<span class="rl" style="min-width:90mm"></span>')+'</span></div>'
-+'<table class="rc"><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الملاحظات</th></tr>'+rows+'</table>'
-+'<div class="rsg"><div>المستلم : '+(o.rcv?esc(o.rcv):'<span class="rl"></span>')+'</div><div class="sgn'+(stp?' hs':'')+'">المسلم : شركة رول تك<br>'+esc(o.dlv||db.set.co.signer)+(stp?'<img class="stp" src="'+esc(db.set.stamp)+'" alt="" style="width:'+(num(db.set.stampW)||38)+'mm">':'')+'</div></div>';
-return(db.set.wm!==false?'<img class="wm" src="'+WM+'" alt="">':'')+'<table class="pg" dir="rtl"><thead><tr><td>'+lh('ar').replace('class="lh"','class="lh w"')+'</td></tr></thead><tbody><tr><td class="pgb">'+body+'</td></tr></tbody><tfoot><tr><td>'+fo('ar').replace('class="fo"','class="fo w"')+'</td></tr></tfoot></table>'}
+var rh=Math.min(9,Math.floor(1700/(nn+(tot!=='none'?1:0)))/10),body='<div class="rbd"><div class="rct">إذن استلام بضاعة</div><div class="rcm"><span>رقم: <b class="rcn">'+esc(o.no)+'</b></span><span>التاريخ: '+esc(o.date)+'</span></div><div class="rcm"><span>المطلوب من السيد: '+(to?'<b>'+esc(to)+'</b>':'<span class="rl" style="min-width:90mm"></span>')+'</span></div>'
++'<table class="rc" style="--rh:'+rh+'mm"><tr><th>م</th><th>البيان</th><th>الكمية</th><th>الملاحظات</th></tr>'+rows+'</table>'
++'<div class="rsg"><div>المستلم : '+(o.rcv?esc(o.rcv):'<span class="rl"></span>')+'</div><div class="sgn">المسلم : شركة رول تك<br>'+esc(o.dlv||db.set.co.signer)+'</div></div>'+(stp?'<img class="rstp" src="'+esc(db.set.stamp)+'" alt="" style="left:'+(o.sx==null?38:o.sx)+'%;top:'+(o.sy==null?78:o.sy)+'%;width:'+(num(db.set.stampW)||38)+'mm">':'')+'</div>';
+return(db.set.wm!==false?'<img class="wm" src="'+WM+'" alt="">':'')+'<table class="pg rcv" dir="rtl"><thead><tr><td>'+lh('ar').replace('class="lh"','class="lh w"')+'</td></tr></thead><tbody><tr><td class="pgb">'+body+'</td></tr></tbody><tfoot><tr><td>'+fo('ar').replace('class="fo"','class="fo w"')+'</td></tr></tfoot></table>'}
 function rcvRender(){var d=$('#doc');d.dir='rtl';d.innerHTML='<div class="nop tb"><button class="p" id="pp">طباعة / PDF</button><button id="ph">حفظ كملف HTML</button><button id="pc">رجوع للتعديل →</button></div><div id="pbody">'+rcvDoc(cur)+'</div>';d.className='show';window.scrollTo(0,0);sb()}
 document.addEventListener('input',function(e){if(tab!=='recv'||edit===null)return;var d=e.target.dataset;if(d&&d.ri!==undefined&&cur.items&&cur.items[+d.ri])cur.items[+d.ri][d.rc]=e.target.value});
 document.addEventListener('click',function(e){if(tab!=='recv'||edit===null)return;var b=e.target.closest('button');if(!b||!cur.items)return;var d=b.dataset,i,t;
@@ -1669,6 +1670,12 @@ if(b.id==='rai'){collect();cur.items.push(rcvNew());formView(true)}
 else if(d.rdel!==undefined){collect();cur.items.splice(+d.rdel,1);if(!cur.items.length)cur.items.push(rcvNew());formView(true)}
 else if(d.rmu!==undefined){collect();i=+d.rmu;if(i>0){t=cur.items[i];cur.items[i]=cur.items[i-1];cur.items[i-1]=t}formView(true)}
 else if(d.rmd!==undefined){collect();i=+d.rmd;if(i<cur.items.length-1){t=cur.items[i];cur.items[i]=cur.items[i+1];cur.items[i+1]=t}formView(true)}});
+
+
+var rsd=null;
+document.addEventListener('pointerdown',function(e){var s=e.target.closest?e.target.closest('.rstp'):null;if(!s)return;e.preventDefault();var b=s.parentNode.getBoundingClientRect();rsd={s:s,b:b,x:e.clientX,y:e.clientY,l:s.offsetLeft,t:s.offsetTop};try{s.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',function(e){if(!rsd)return;var l=rsd.l+e.clientX-rsd.x,t=rsd.t+e.clientY-rsd.y;rsd.s.style.left=(l/rsd.b.width*100)+'%';rsd.s.style.top=(t/rsd.b.height*100)+'%';e.preventDefault()});
+document.addEventListener('pointerup',function(){if(!rsd)return;cur.sx=parseFloat(rsd.s.style.left);cur.sy=parseFloat(rsd.s.style.top);rsd=null;save()});
 
 /* ملف واحد فقط: مفيش sw.js. بنشيل أي Service Worker وكاش قديم متسجل من النسخ السابقة */
 try{if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){if(/^rolltech-/.test(n))caches.delete(n)})}).catch(function(){})}catch(e){}
