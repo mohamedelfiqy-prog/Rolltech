@@ -1695,11 +1695,12 @@ function finDb(){if(!db.fin||!db.fin.acc)db.fin={acc:FIN_ACC.map(function(a){ret
 function fnum(s){s=String(s==null?'':s).replace(/[٠-٩]/g,function(d){return'٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)}).replace(/[,،\s]/g,'').replace('٫','.');var n=parseFloat(s);return isFinite(n)?n:0}
 function finAccIn(a){return a.b.reduce(function(s,x){return s+fnum(x.v)},0)}
 function finAccOut(a){return finDb().exp.reduce(function(s,x){return s+(x.a===a.id?fnum(x.v):0)},0)}
-function finAccT(a){return finAccIn(a)-finAccOut(a)}
-function finSub(a){var o=finAccOut(a);return o?'المدخل '+fmt(finAccIn(a))+' − المصروف منه '+fmt(o)+' = <b>'+fmt(finAccIn(a)-o)+'</b>':''}
+function finReal(a){return /الدخل الشهري/.test(a.n||'')}
+function finAccT(a){return finReal(a)?finAccIn(a):finAccIn(a)-finAccOut(a)}
+function finSub(a){var o=finReal(a)?0:finAccOut(a);return o?'المدخل '+fmt(finAccIn(a))+' − المصروف منه '+fmt(o)+' = <b>'+fmt(finAccIn(a)-o)+'</b>':''}
 function finSum(){var f=finDb(),r={c:0,u:0,all:0,mon:0,w:0,h:0,months:{},me:0,on:0};
 f.debt.forEach(function(x){if(!x.paid)r[x.k==='on'?'on':'me']+=fnum(x.v)});
-f.acc.forEach(function(a){r[a.k]+=finAccT(a)});
+f.acc.forEach(function(a){r[a.k]+=finAccIn(a)});
 f.exp.forEach(function(x){var v=fnum(x.v),m=(x.d||'').slice(0,7)||'—';r.all+=v;r[x.c==='h'?'h':'w']+=v;if(m===finMon)r.mon+=v;var M=r.months[m]=r.months[m]||{w:0,h:0};M[x.c==='h'?'h':'w']+=v});return r}
 function finMonName(m){if(!/^\d{4}-\d{2}$/.test(m))return'بدون تاريخ';var N=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];return N[+m.slice(5)-1]+' '+m.slice(0,4)}
 var finOpen=false;
