@@ -1691,16 +1691,23 @@ var box=document.querySelector('[data-eyebox="'+k+'"]');if(box)box.classList.tog
 '.fnd{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.fnd .fnx.paid{opacity:.55}.fnd .fnx label{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:2px}.fnd .fnx label input{width:auto;margin:0}';document.head.appendChild(st)})();
 var FIN_ACC=[['انستا باي','c'],['حساب بنكي - بنك الإمارات','c'],['فودافون كاش','c'],['كاش أخرى','c'],['حساب شركة رول تك - لم يتم تحصيله','u'],['حساب شركة فيجن (من الشركاء) - لم يتم تحصيله','u']];
 var finMon=today().slice(0,7);
-function finDb(){if(!db.fin||!db.fin.acc)db.fin={acc:FIN_ACC.map(function(a){return{id:uid(),n:a[0],k:a[1],b:[{v:'',n:''},{v:'',n:''}]}}),exp:[]};if(!db.fin.exp)db.fin.exp=[];if(!db.fin.debt)db.fin.debt=[];return db.fin}
+function finDb(){if(!db.fin||!db.fin.acc)db.fin={acc:FIN_ACC.map(function(a){return{id:uid(),n:a[0],k:a[1],m:{}}}),exp:[]};if(!db.fin.exp)db.fin.exp=[];if(!db.fin.debt)db.fin.debt=[];
+var f=db.fin;f.acc.forEach(function(a){if(!a.m){a.m={};if(a.b){var ks=[today().slice(0,7)];f.exp.forEach(function(x){var d=(x.d||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(d))ks.push(d)});ks.sort();a.m[ks[0]]=a.b}delete a.b}});return f}
 function fnum(s){s=String(s==null?'':s).replace(/[٠-٩]/g,function(d){return'٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)}).replace(/[,،\s]/g,'').replace('٫','.');var n=parseFloat(s);return isFinite(n)?n:0}
-function finAccIn(a){return a.b.reduce(function(s,x){return s+fnum(x.v)},0)}
-function finAccOut(a){return finDb().exp.reduce(function(s,x){return s+(x.a===a.id?fnum(x.v):0)},0)}
+function finNext(m){var y=+m.slice(0,4),n=+m.slice(5)+1;if(n>12){n=1;y++}return y+'-'+(n<10?'0':'')+n}
+function finBoxes(a,m){a.m=a.m||{};return a.m[m]||(a.m[m]=[{v:'',n:''},{v:'',n:''}])}
+function finIn(a,m){var b=a.m&&a.m[m];return b?b.reduce(function(s,x){return s+fnum(x.v)},0):0}
+function finChain(a,m){var ex=finDb().exp.filter(function(x){return x.a===a.id}),ok=/^\d{4}-\d{2}$/;
+if(finReal(a)){var i0=finIn(a,m);return{open:0,inn:i0,out:0,close:i0}}
+var ks=Object.keys(a.m||{}).filter(function(k){return ok.test(k)});ex.forEach(function(x){var d=(x.d||'').slice(0,7);if(ok.test(d))ks.push(d)});ks.sort();
+var s=ks.length?ks[0]:m;if(s>m)s=m;var bal=0,k=s,n=0;
+for(;;){var open=bal,inn=finIn(a,k),out=0;ex.forEach(function(x){var d=(x.d||'').slice(0,7),xm=ok.test(d)?d:s;if(xm===k)out+=fnum(x.v)});bal=open+inn-out;if(k===m||++n>240)return{open:open,inn:inn,out:out,close:bal};k=finNext(k)}}
 function finReal(a){return /الدخل الشهري/.test(a.n||'')}
-function finAccT(a){return finReal(a)?finAccIn(a):finAccIn(a)-finAccOut(a)}
-function finSub(a){var o=finReal(a)?0:finAccOut(a);return o?'المدخل '+fmt(finAccIn(a))+' − المصروف منه '+fmt(o)+' = <b>'+fmt(finAccIn(a)-o)+'</b>':''}
+function finAccT(a){return finChain(a,finMon).close}
+function finSub(a){if(finReal(a))return'';var c=finChain(a,finMon);return'افتتاحي '+fmt(c.open)+' + المضاف '+fmt(c.inn)+' − المصروف '+fmt(c.out)+' = <b>'+fmt(c.close)+'</b>'}
 function finSum(){var f=finDb(),r={c:0,u:0,all:0,mon:0,w:0,h:0,months:{},me:0,on:0};
 f.debt.forEach(function(x){if(!x.paid)r[x.k==='on'?'on':'me']+=fnum(x.v)});
-f.acc.forEach(function(a){r[a.k]+=finAccIn(a)});
+f.acc.forEach(function(a){r[a.k]+=finAccT(a)});
 f.exp.forEach(function(x){var v=fnum(x.v),m=(x.d||'').slice(0,7)||'—';r.all+=v;r[x.c==='h'?'h':'w']+=v;if(m===finMon)r.mon+=v;var M=r.months[m]=r.months[m]||{w:0,h:0};M[x.c==='h'?'h':'w']+=v});return r}
 function finMonName(m){if(!/^\d{4}-\d{2}$/.test(m))return'بدون تاريخ';var N=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];return N[+m.slice(5)-1]+' '+m.slice(0,4)}
 var finOpen=false;
@@ -1710,9 +1717,9 @@ document.addEventListener('click',function(e){if(tab!=='fin')return;var b=e.targ
 document.addEventListener('visibilitychange',function(){if(document.hidden&&finOpen){finOpen=false;if(tab==='fin')finLock()}});
 function finView(){if(!finOpen){finLock();if(!navigator.userActivation||navigator.userActivation.isActive)finUnlock();return}var f=finDb(),h='<h2>المالية / الخزنة</h2>';
 h+='<div class="eyeh" style="margin:4px 0 8px"><h2>الإجماليات</h2>'+eyeBtn('fin')+'</div><div class="fns fnsum'+(eyeHid('fin')?' hidn':'')+'" data-eyebox="fin"><div><small>ديون مستحقة ليّا</small><b class="mk" id="fn_dme" style="color:#2e7d32">0</b></div><div><small>ديون مستحقة عليّا</small><b class="mk" id="fn_don" style="color:#c0392b">0</b></div><div><small>صافي الديون</small><b class="mk" id="fn_dnet">0</b></div><div><small>إجمالي المحصل</small><b class="mk" id="fn_c" style="color:#2e7d32">0</b></div><div><small>إجمالي غير المحصل</small><b class="mk" id="fn_u" style="color:#c0392b">0</b></div><div><small>الإجمالي الكلي</small><b class="mk" id="fn_cu">0</b></div><div><small>مصروفات الشهر</small><b class="mk" id="fn_mon">0</b></div><div><small>مصروفات الشغل</small><b class="mk" id="fn_w">0</b></div><div><small>مصروفات البيت</small><b class="mk" id="fn_h">0</b></div><div><small>إجمالي المصروفات</small><b class="mk" id="fn_all" style="color:#c0392b">0</b></div></div>';
-h+='<h2 style="margin-top:4px">الأرصدة</h2>';
+h+='<div class="bar" style="align-items:center"><h2 style="margin:4px 0">الأرصدة</h2><label style="margin:0">الشهر <input type="month" id="fnmon0" value="'+finMon+'" style="width:auto;display:inline-block;margin:0 4px"></label></div><p class="note" style="margin:0 0 6px">رصيد الختام بتاع كل شهر بيترحّل رصيد افتتاحي للشهر اللي بعده. المربعات = المضاف في الشهر ده بس.</p>';
 f.acc.forEach(function(a,i){h+='<div class="fnr"><div class="fnh"><b>'+esc(a.n)+'<span class="fnk" style="background:'+(a.k==='c'?'#2e7d32':'#c0392b')+'">'+(a.k==='c'?'محصل':'غير محصل')+'</span></b><span class="fnt" data-fat="'+i+'">'+fmt(finAccT(a))+'</span></div><div class="fnb">'+
-a.b.map(function(x,j){return'<div class="fnx"><button class="k" data-fax="'+i+':'+j+'" title="حذف">×</button><input class="v" inputmode="decimal" placeholder="0" data-fa="'+i+':'+j+'" data-ff="v" value="'+esc(x.v)+'"><input placeholder="ملاحظة" data-fa="'+i+':'+j+'" data-ff="n" value="'+esc(x.n)+'"></div>'}).join('')+
+finBoxes(a,finMon).map(function(x,j){return'<div class="fnx"><button class="k" data-fax="'+i+':'+j+'" title="حذف">×</button><input class="v" inputmode="decimal" placeholder="0" data-fa="'+i+':'+j+'" data-ff="v" value="'+esc(x.v)+'"><input placeholder="ملاحظة" data-fa="'+i+':'+j+'" data-ff="n" value="'+esc(x.n)+'"></div>'}).join('')+
 '<button class="fna" data-fab="'+i+'" title="مربع جديد">+</button></div><div class="note" data-fas="'+i+'" style="margin:6px 0 0">'+finSub(a)+'</div>'+(i>=FIN_ACC.length?'<div style="text-align:left;margin-top:6px"><button class="b" style="padding:3px 10px;font-size:13px;color:#c0392b" data-fad="'+i+'">حذف البند</button></div>':'')+'</div>'});
 h+='<div class="bar"><button class="b" id="fnadd">+ حساب / بند جديد</button></div>';
 h+='<h2>الديون</h2><datalist id="fnbm"><option value="إيصال أمانة"><option value="شيك"><option value="كمبيالة"><option value="فاتورة"><option value="عقد"><option value="سلفة"><option value="اتفاق شفهي"></datalist>';
@@ -1733,20 +1740,20 @@ f.acc.forEach(function(a,i){var n=document.querySelector('[data-fat="'+i+'"]');i
 var ks=Object.keys(r.months).sort().reverse(),t=document.getElementById('fn_tbl');
 if(t)t.innerHTML=ks.length?'<table class="fnm"><tr><th>الشهر</th><th>شغل</th><th>بيت</th><th>الإجمالي</th></tr>'+ks.map(function(k){var M=r.months[k];return'<tr><td>'+finMonName(k)+'</td><td>'+fmt(M.w)+'</td><td>'+fmt(M.h)+'</td><td><b>'+fmt(M.w+M.h)+'</b></td></tr>'}).join('')+'<tr><th>الإجمالي</th><th>'+fmt(r.w)+'</th><th>'+fmt(r.h)+'</th><th>'+fmt(r.all)+'</th></tr></table>':'<p class="note">لسه مفيش مصروفات.</p>'}
 document.addEventListener('input',function(e){if(tab!=='fin')return;var x=e.target,d=x.dataset,f=finDb(),p;
-if(d.fa!==undefined){p=d.fa.split(':');f.acc[+p[0]].b[+p[1]][d.ff]=x.value;wr();finTot()}
+if(d.fa!==undefined){p=d.fa.split(':');finBoxes(f.acc[+p[0]],finMon)[+p[1]][d.ff]=x.value;wr();finTot()}
 else if(d.fe!==undefined&&d.ff!=='d'){f.exp[+d.fe][d.ff]=x.value;wr();finTot()}
 else if(d.fd!==undefined&&d.ff!=='paid'){f.debt[+d.fd][d.ff]=x.value;wr();finTot()}});
 document.addEventListener('change',function(e){if(tab!=='fin')return;var x=e.target,d=x.dataset,f=finDb();
 if(d.fd!==undefined&&d.ff==='paid'){f.debt[+d.fd].paid=x.checked;x.closest('.fnx').classList.toggle('paid',x.checked);wr();finTot();return}
-if(x.id==='fnmon'){finMon=x.value||today().slice(0,7);finView()}
+if(x.id==='fnmon'||x.id==='fnmon0'){finMon=x.value||today().slice(0,7);finView()}
 else if(d.fe!==undefined&&d.ff==='d'){f.exp[+d.fe].d=x.value;wr();finView()}
 else if(d.fe!==undefined&&d.ff==='c'){f.exp[+d.fe].c=x.value;wr();finTot()}
 else if(d.fe!==undefined&&d.ff==='a'){f.exp[+d.fe].a=x.value;if(x.value)f.lastA=x.value;x.style.borderColor=x.value?'':'#c0392b';wr();finTot()}});
 document.addEventListener('click',function(e){if(tab!=='fin')return;var b=e.target.closest('button');if(!b)return;var d=b.dataset,f=finDb(),p,a,x;
-if(d.fab!==undefined){f.acc[+d.fab].b.push({v:'',n:''});wr();finView();var ins=document.querySelectorAll('[data-fa^="'+d.fab+':"][data-ff="v"]');if(ins.length)ins[ins.length-1].focus()}
-else if(d.fax!==undefined){p=d.fax.split(':');a=f.acc[+p[0]];x=a.b[+p[1]];var rm=function(){a.b.splice(+p[1],1);wr();finView()};if(!String(x.v).trim()&&!String(x.n).trim())rm();else if(confirm('حذف المربع ده ('+(x.v||'')+')؟'))bioOk(rm)}
-else if(d.fad!==undefined){a=f.acc[+d.fad];if(confirm('حذف بند "'+a.n+'" بكل مربعاته؟'+(finAccOut(a)?'\n(المصروفات اللي اتخصمت منه هتفضل موجودة بس من غير حساب)':'')))bioOk(function(){f.acc.splice(+d.fad,1);wr();finView()})}
-else if(b.id==='fnadd'){var n=(prompt('اسم الحساب / البند الجديد؟')||'').trim();if(!n)return;var k=confirm('البند ده محصل؟\n(موافق = محصل • إلغاء = غير محصل)')?'c':'u';f.acc.push({id:uid(),n:n,k:k,b:[{v:'',n:''},{v:'',n:''}]});wr();finView()}
+if(d.fab!==undefined){finBoxes(f.acc[+d.fab],finMon).push({v:'',n:''});wr();finView();var ins=document.querySelectorAll('[data-fa^="'+d.fab+':"][data-ff="v"]');if(ins.length)ins[ins.length-1].focus()}
+else if(d.fax!==undefined){p=d.fax.split(':');a=f.acc[+p[0]];var bx=finBoxes(a,finMon);x=bx[+p[1]];var rm=function(){bx.splice(+p[1],1);wr();finView()};if(!String(x.v).trim()&&!String(x.n).trim())rm();else if(confirm('حذف المربع ده ('+(x.v||'')+')؟'))bioOk(rm)}
+else if(d.fad!==undefined){a=f.acc[+d.fad];if(confirm('حذف بند "'+a.n+'" بكل مربعاته؟'+(f.exp.some(function(e){return e.a===a.id})?'\n(المصروفات اللي اتخصمت منه هتفضل موجودة بس من غير حساب)':'')))bioOk(function(){f.acc.splice(+d.fad,1);wr();finView()})}
+else if(b.id==='fnadd'){var n=(prompt('اسم الحساب / البند الجديد؟')||'').trim();if(!n)return;var k=confirm('البند ده محصل؟\n(موافق = محصل • إلغاء = غير محصل)')?'c':'u';f.acc.push({id:uid(),n:n,k:k,m:{}});wr();finView()}
 else if(b.id==='fnexp'||b.id==='fnexp2'){var dt=finMon===today().slice(0,7)?today():finMon+'-01';var la=f.acc.some(function(a){return a.id===f.lastA})?f.lastA:(f.acc[0]&&f.acc[0].id)||'';f.exp.push({id:uid(),v:'',t:'',c:'w',d:dt,a:la});wr();finView();var es=document.querySelectorAll('[data-fe][data-ff="v"]');if(es.length)es[es.length-1].focus()}
 else if(d.fdn!==undefined){f.debt.push({id:uid(),k:d.fdn,p:'',v:'',r:'',n:'',d:today(),paid:false});wr();finView();var ds=document.querySelectorAll('[data-fdn="'+d.fdn+'"]')[0].parentNode.querySelectorAll('[data-ff="p"]');if(ds.length)ds[ds.length-1].focus()}
 else if(d.fdx!==undefined){x=f.debt[+d.fdx];var rm3=function(){f.debt.splice(+d.fdx,1);wr();finView()};if(!String(x.v).trim()&&!String(x.p).trim())rm3();else if(confirm('حذف الدين ده ('+(x.p||'')+' - '+(x.v||'')+')؟'))bioOk(rm3)}
