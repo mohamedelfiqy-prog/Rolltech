@@ -580,7 +580,7 @@ function settingsView(){var co=db.set.co,F=[['slogan','الشعار النصي (
 var h='<h2>بيانات الشركة (تظهر في الهيدر والفوتر)</h2><div class="g">'+F.map(function(f){return'<label class="full">'+f[1]+'<input data-co="'+f[0]+'" value="'+esc(co[f[0]])+'"></label>'}).join('')+'</div>';
 h+='<h2>أنواع السيور</h2><div class="g"><label class="full">اكتب كل نوع في سطر بالشكل: عربي | English<textarea id="belts" rows="14">'+esc(db.belts.map(function(b){return b.ar+' | '+b.en}).join('\n'))+'</textarea></label><div class="full"><button class="b p" id="sb">حفظ الأنواع</button></div></div>';
 h+='<h2>الطباعة</h2><div class="g"><label class="full"><input type="checkbox" id="wm" style="width:auto;margin:0 0 0 8px"'+(db.set.wm!==false?' checked':'')+'>علامة مائية (اللوجو) في عروض الأسعار والمواصفات</label></div>';
-h+=prHtml();h+=aiHtml();h+=stampHtml();h+=bioHtml();h+='<h2>نسخة احتياطية</h2><div class="g"><p class="note full">البيانات محفوظة داخل المتصفح على الجهاز ده بس. اعمل تصدير بشكل دوري، وتقدر تستورد النسخة على أي جهاز تاني.</p><div class="full bar"><button class="b p" id="ex">تصدير نسخة احتياطية</button><label class="b" style="cursor:pointer;margin:0">استيراد نسخة<input type="file" id="imp" accept="application/json,.json" style="display:none"></label></div></div>';
+h+=prHtml();h+=aiHtml();h+=stampHtml();h+=bioHtml();h+=bkHtml();h+='<h2>نسخة احتياطية</h2><div class="g"><p class="note full">البيانات محفوظة داخل المتصفح على الجهاز ده بس. اعمل تصدير بشكل دوري، وتقدر تستورد النسخة على أي جهاز تاني.</p><div class="full bar"><button class="b p" id="ex">تصدير نسخة احتياطية</button><label class="b" style="cursor:pointer;margin:0">استيراد نسخة<input type="file" id="imp" accept="application/json,.json" style="display:none"></label></div></div>';
 $('#m').innerHTML=h}
 
 /* ---------- الطباعة ---------- */
@@ -1806,6 +1806,34 @@ e.stopImmediatePropagation();e.preventDefault()},true);
 
 /* ملف واحد فقط: مفيش sw.js. بنشيل أي Service Worker وكاش قديم متسجل من النسخ السابقة */
 try{if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})}).catch(function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){if(/^rolltech-/.test(n))caches.delete(n)})}).catch(function(){})}catch(e){}
+/* ========== نسخة احتياطية تلقائية على GitHub (ريبو خاص) كل 24 ساعة، بتستبدل القديمة ========== */
+var BKK='rolltech_bak';
+function bkCfg(){try{return JSON.parse(localStorage.getItem(BKK))||{}}catch(e){return{}}}
+function bkSave(c){try{localStorage.setItem(BKK,JSON.stringify(c))}catch(e){}}
+function bkSt(s,bad){var e=document.getElementById('bkst');if(e){e.textContent=s;e.style.color=bad?'#c0392b':''}}
+function bkB64(s){var b=new TextEncoder().encode(s),r='',i;for(i=0;i<b.length;i+=8192)r+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(r)}
+function bkUrl(c){return'https://api.github.com/repos/'+c.repo+'/contents/rolltech-backup.json'}
+function bkHd(c,a){return{'Authorization':'Bearer '+c.tok,'Accept':a||'application/vnd.github+json'}}
+function bkEmpty(){var f=db.fin||{};return !db.customers.length&&!db.quotes.length&&!db.calcs.length&&!db.specs.length&&!(f.exp&&f.exp.length)&&!/"v":"[^"]/.test(JSON.stringify(f))}
+function bkHtml(){var c=bkCfg();return'<h2>نسخة احتياطية تلقائية (GitHub)</h2><div class="g"><p class="note full">بتتحفظ نسخة جديدة كل 24 ساعة لما تفتح البرنامج وبتستبدل القديمة. لازم ريبو <b>خاص (Private)</b> مخصص للبيانات بس، وتوكن (Fine-grained) صلاحيته Contents: Read and write على الريبو ده بس. التوكن بيتحفظ على الجهاز ده بس.</p><label class="full">الريبو (اسم_المستخدم/اسم_الريبو)<input dir="ltr" data-bk="repo" placeholder="user/rolltech-data" value="'+esc(c.repo||'')+'"></label><label class="full">التوكن<input type="password" dir="ltr" autocomplete="off" data-bk="tok" placeholder="github_pat_..." value="'+esc(c.tok||'')+'"></label><div class="full bar"><button class="b p" id="bknow">احفظ دلوقتي</button><button class="b" id="bkrest">استرجع من GitHub</button></div><p class="note full" id="bkst">'+(c.last?'آخر نسخة: '+new Date(c.last).toLocaleString('ar-EG'):'لسه مفيش نسخة')+'</p></div>'}
+function bkRun(manual){var c=bkCfg();
+ if(!c.tok||!c.repo){if(manual)bkSt('اكتب الريبو والتوكن الأول',1);return}
+ if(bkEmpty()&&(!manual||!confirm('البيانات فاضية. ده هيستبدل النسخة المحفوظة بنسخة فاضية. متأكد؟')))return;
+ if(manual)bkSt('جاري الحفظ...');
+ fetch(bkUrl(c),{headers:bkHd(c,'application/vnd.github.object+json'),cache:'no-store'}).then(function(r){return r.status===404?{}:r.ok?r.json():Promise.reject(r.status)}).then(function(o){
+  var body={message:'backup '+today(),content:bkB64(JSON.stringify(Object.assign({hist:HIST},db)))};if(o.sha)body.sha=o.sha;
+  return fetch(bkUrl(c),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},bkHd(c)),body:JSON.stringify(body)})
+ }).then(function(r){if(!r.ok)throw r.status;c=bkCfg();c.last=Date.now();bkSave(c);bkSt('تم الحفظ '+new Date(c.last).toLocaleString('ar-EG'))}).catch(function(e){bkSt('فشل الحفظ ('+e+'). راجع الريبو والتوكن',1)})}
+function bkRestore(){var c=bkCfg();if(!c.tok||!c.repo){bkSt('اكتب الريبو والتوكن الأول',1);return}
+ bkSt('جاري التحميل...');
+ fetch(bkUrl(c),{headers:bkHd(c,'application/vnd.github.raw+json'),cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(s){
+  var i=document.getElementById('imp'),dt=new DataTransfer();dt.items.add(new File([s],'rolltech-backup.json',{type:'application/json'}));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));bkSt('')
+ }).catch(function(e){bkSt('تعذر الاسترجاع ('+e+')',1)})}
+document.addEventListener('input',function(e){var x=e.target;if(x.dataset&&x.dataset.bk!==undefined){var c=bkCfg();c[x.dataset.bk]=x.value.trim();bkSave(c)}});
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='bknow')bkRun(true);else if(b.id==='bkrest')bkRestore()});
+function bkAuto(){var c=bkCfg();if(c.tok&&c.repo&&(!c.last||Date.now()-c.last>864e5))bkRun(false)}
+setTimeout(bkAuto,5000);setInterval(bkAuto,1800000);document.addEventListener('visibilitychange',function(){if(!document.hidden)bkAuto()});
+
 })();
 </script>
 </body>
