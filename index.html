@@ -1836,17 +1836,18 @@ function bkAuto(){var c=bkCfg();if(c.tok&&c.repo&&(!c.last||Date.now()-c.last>86
 setTimeout(bkAuto,5000);setInterval(bkAuto,1800000);document.addEventListener('visibilitychange',function(){if(!document.hidden)bkAuto()});
 
 /* ========== التسعير: كل أنواع السيور، تختار النوع وتفتح الحاسبة تحته ========== */
-var PT=[['PVC حصيرة','b',500],['PVC مجرّد','b',550],['PVC أملس','b',480],['PU','b',700],['مطاط','b',600],['بوليستر EP','b',450],['نايلون NN','b',500],['تايمنج','b',650],['شيفرون','b',750],['مموج بحواف','b',800],['كابلات صلب','b',1200],['عقل استانلس','c',6000],['عقل بلاستيك','c',2250],['مدلر بلاستيك (موديولار)','c',3250],['عقل حديد','c',3500]];
+var PT=[['PVC حصيرة','b',500],['PVC مجرّد','b',550],['PVC أملس','b',480],['PU','b',700],['مطاط','b',600],['بوليستر EP','b',450],['نايلون NN','b',500],['تايمنج','b',650],['شيفرون','b',750],['مموج بحواف','b',800],['كابلات صلب','b',1200],['عقل استانلس','c',6000],['عقل بلاستيك','c',2250],['مدلر بلاستيك (موديولار)','c',3250],['عقل حديد','c',3500],['سلات خشب','c',2500],['سلات حديد','c',3500],['سلات استانلس','c',8000]];
+var PI=[4500,5000,5500,6500,7500,9500,12000,15000],PLN=['بدون لوحة','لوحة تشغيل وإيقاف (بدون انفرتر)','لوحة تشغيل وإيقاف بانفرتر'];
 var PM=[['حديد',45,1,80],['استانلس 304',180,1.4,120],['استانلس 316',260,1.5,120]];
 var PK=[[0.18,7000],[0.25,8000],[0.37,9500],[0.55,11500],[0.75,13500],[1.1,17000],[1.5,21000],[2.2,27000]];
-var PO=[['hr','ساعة التصنيع (ج)',150,'a'],['tr','ساعة الخراطة (ج)',250,'a'],['br','وحدة بلي (ج)',300,'a'],['fs','مسامير وتجميع (ج)',500,'a'],['dr','درام واحد بعرض 50 سم (ج)',900,'b'],['rr','رولة رجوع بعرض 50 سم (ج)',350,'b'],['bs','وصلة البلت (ج)',300,'b'],['sp','سبروكت واحد (ج)',450,'c'],['sh','عمود استانلس بعرض 50 سم (ج)',1200,'c'],['tn','شد السلسلة (ج)',800,'c'],['us','شريط UHMW (ج/م)',150,'c'],['gp','حواجز جانبية (ج/م)',250,'c']];
+var PO=[['hr','ساعة التصنيع (ج)',150,'a'],['tr','ساعة الخراطة (ج)',250,'a'],['br','وحدة بلي (ج)',300,'a'],['fs','مسامير وتجميع (ج)',500,'a'],['ow','ساعة اللحام (ج)',200,'a'],['pn','لوحة تشغيل وإيقاف بدون انفرتر (ج)',2500,'a'],['dr','درام واحد بعرض 50 سم (ج)',900,'b'],['rr','رولة رجوع بعرض 50 سم (ج)',350,'b'],['bs','وصلة البلت (ج)',300,'b'],['sp','سبروكت واحد (ج)',450,'c'],['sh','عمود استانلس بعرض 50 سم (ج)',1200,'c'],['tn','شد السلسلة (ج)',800,'c'],['us','شريط UHMW (ج/م)',150,'c'],['gp','حواجز جانبية (ج/م)',250,'c']];
 function pcS(){return db.set.pc||(db.set.pc={})}
 function pv(k,d){var x=parseFloat(pcS()[k]);return isFinite(x)?x:d}
 function pcI(k,d){return'<input data-pc="'+k+'" type="number" inputmode="decimal" value="'+pv(k,d)+'">'}
 function pcSel(k,list,d){var v=pv(k,d);return'<select data-pc="'+k+'">'+list.map(function(x,i){return'<option value="'+i+'"'+(i==v?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'}
 function priceView(){var ty=pv('ty',0),en=PT[ty][1],h='<h2>التسعير</h2><div class="g"><label class="full">نوع السير<select data-pc="ty" id="pcty">'+PT.map(function(x,i){return'<option value="'+i+'"'+(i==ty?' selected':'')+'>'+x[0]+'</option>'}).join('')+'</select></label>';
  if(en=='b')h+='<label>سمك السير (مم)'+pcI('bt',3)+'</label>';
- h+='<label>خامة الشاسيه'+pcSel('mt',PM.map(function(m){return m[0]}),0)+'</label><label>سمك صاج الشاسيه (مم)'+pcI('th',3)+'</label><label>قدرة الموتور (ك.و)'+pcSel('kw',PK.map(function(m){return m[0]}),2)+'</label><label>الطول (م)'+pcI('L',5)+'</label><label>العرض (سم)'+pcI('W',en=='b'?50:30)+'</label><label>الارتفاع (سم)'+pcI('H',80)+'</label><label>هامش الربح (%)'+pcI('mg',25)+'</label>';
+ h+='<label>خامة الشاسيه'+pcSel('mt',PM.map(function(m){return m[0]}),0)+'</label><label>سمك صاج الشاسيه (مم)'+pcI('th',3)+'</label><label>قدرة الموتور (ك.و)'+pcSel('kw',PK.map(function(m){return m[0]}),2)+'</label><label>الطول (م)'+pcI('L',5)+'</label><label>العرض (سم)'+pcI('W',en=='b'?50:30)+'</label><label>الارتفاع (سم)'+pcI('H',80)+'</label><label>هامش الربح (%)'+pcI('mg',25)+'</label><label>ساعات اللحام'+pcI('wd',6)+'</label><label>لوحة الكهرباء'+pcSel('pl',PLN,0)+'</label><label>النقل والكارتات (ج) - اختياري'+pcI('tc',0)+'</label><label>التجميع والتجربة عند العميل (ج) - اختياري'+pcI('ic',0)+'</label>';
  if(en=='c')h+='<label>حواجز جانبية'+pcSel('gd',['بحواجز','بدون'],0)+'</label>';
  h+='</div><details><summary style="cursor:pointer;font-weight:700;margin-bottom:8px">الأسعار والافتراضات (كلها قابلة للتعديل)</summary><div class="g"><b class="full">أنواع السير ('+(en=='b'?'ج لكل م² لكل 1 مم سمك':'ج لكل م² من مساحة الحلقة = الطول × 2 × العرض')+')</b>';
  PT.forEach(function(x,i){if(x[1]==en)h+='<label>'+x[0]+pcI('t'+i,x[2])+'</label>'});
@@ -1854,6 +1855,8 @@ function priceView(){var ty=pv('ty',0),en=PT[ty][1],h='<h2>التسعير</h2><d
  PM.forEach(function(m,i){h+='<label>'+m[0]+' - ج/كجم'+pcI('mp'+i,m[1])+'</label><label>معامل التصنيع'+pcI('mk'+i,m[2])+'</label><label>تشطيب ج/م²'+pcI('ms'+i,m[3])+'</label>'});
  h+='<b class="full">الموتور + الجيربوكس (ج)</b>';
  PK.forEach(function(m,i){h+='<label>'+m[0]+' ك.و'+pcI('k'+i,m[1])+'</label>'});
+ h+='<b class="full">لوحة تشغيل وإيقاف بانفرتر (ج) حسب القدرة</b>';
+ PK.forEach(function(m,i){h+='<label>'+m[0]+' ك.و'+pcI('pi'+i,PI[i])+'</label>'});
  h+='<b class="full">بنود أخرى</b>';
  PO.forEach(function(o){if(o[3]=='a'||o[3]==en)h+='<label>'+o[1]+pcI('o'+o[0],o[2])+'</label>'});
  h+='</div></details><h2>جدول التكلفة</h2><div class="pcw"><table class="pct" id="pcout"></table></div>';
@@ -1861,13 +1864,15 @@ function priceView(){var ty=pv('ty',0),en=PT[ty][1],h='<h2>التسعير</h2><d
 function pcOut(){var ty=pv('ty',0),en=PT[ty][1],mi=pv('mt',0),ki=pv('kw',2),tp=pv('t'+ty,PT[ty][2]),mp=pv('mp'+mi,PM[mi][1]),mk=pv('mk'+mi,PM[mi][2])||1,ms=pv('ms'+mi,PM[mi][3]),kp=pv('k'+ki,PK[ki][1]);
  var o=function(k){var d=PO.filter(function(x){return x[0]==k})[0];return pv('o'+k,d[2])},f=function(x){return Math.round(x).toLocaleString('en-US')},d1=function(x){return(Math.round(x*10)/10).toLocaleString('en-US')};
  var L=pv('L',5),Wc=pv('W',en=='b'?50:30),W=Wc/100,Hc=pv('H',80),H=Hc/100,th=pv('th',3),mg=pv('mg',25),wf=W/0.5,r=[],kg,fin,hours,tn=PM[mi][0];
- r.push(['s','المدخلات'],['i','نوع السير',PT[ty][0]+(en=='b'?' - سمك '+pv('bt',3)+' مم':'')],['i','خامة الشاسيه',tn+' - سمك '+th+' مم'],['i','الطول × العرض × الارتفاع',L+' م × '+Wc+' سم × '+Hc+' سم'],['i','الموتور',PK[ki][0]+' ك.و'],['i','سعر الخامة',f(mp)+' ج/كجم'],['i','هامش الربح',mg+'%'],['s','التكاليف']);
+ r.push(['s','المدخلات'],['i','نوع السير',PT[ty][0]+(en=='b'?' - سمك '+pv('bt',3)+' مم':'')],['i','خامة الشاسيه',tn+' - سمك '+th+' مم'],['i','الطول × العرض × الارتفاع',L+' م × '+Wc+' سم × '+Hc+' سم'],['i','الموتور',PK[ki][0]+' ك.و'],['i','سعر الخامة',f(mp)+' ج/كجم'],['i','لوحة الكهرباء',PLN[pv('pl',0)]],['i','هامش الربح',mg+'%'],['s','التكاليف']);
  if(en=='b'){var tl=4*H+4*W+2,bl=2*L+Math.PI*0.06,ba=bl*W,rn=Math.max(1,Math.floor(L/1.5));
   kg=2*L*0.25*7850*th/1000+L*W*7850*0.002+tl*2.9;hours=(8+3.2*L)*mk;fin=2*(2*L*0.25+L*W)+tl*0.16;
   r.push(['c','الشاسيه ('+tn+')',d1(kg)+' كجم',mp,kg*mp],['c','البلت',d1(ba)+' م²',tp*pv('bt',3),ba*tp*pv('bt',3)],['c','وصلة البلت','1',o('bs'),o('bs')],['c','درامين','2',o('dr')*wf,2*o('dr')*wf],['c','وحدات بلي','4',o('br'),4*o('br')],['c','رولات رجوع',rn+'',o('rr')*wf,rn*o('rr')*wf],['c','موتور + جيربوكس','1',kp,kp],['c','عمالة تصنيع',d1(hours)+' ساعة',o('hr'),hours*o('hr')],['c','خراطة','3 ساعة',o('tr'),3*o('tr')],['c',mi==0?'دهان':'تلميع وتخليل',d1(fin)+' م²',ms,fin*ms],['c','مسامير وتجميع','1',o('fs'),o('fs')])}
  else{var cr=Math.ceil(L/0.5)+1,la=2*L*W,sn=2*Math.max(2,Math.ceil(W/0.15)),ln=Math.max(2,Math.ceil(W/0.15))+2,g=pv('gd',0)==0?1:0;
   kg=2*L*0.25*7850*th/1000+cr*(W+0.1)*2.9+(4*H+4*W)*2.9;hours=(10+3.5*L)*mk;fin=2*(2*L*0.25+L*(W+0.1))+(4*H+4*W+cr*(W+0.1))*0.16;
   r.push(['c','الشاسيه ('+tn+')',d1(kg)+' كجم',mp,kg*mp],['c','العقل ('+PT[ty][0]+')',d1(la)+' م²',tp,la*tp],['c','سبروكتات',sn+'',o('sp'),sn*o('sp')],['c','عمودين استانلس','2',o('sh')*wf,2*o('sh')*wf],['c','وحدات بلي','4',o('br'),4*o('br')],['c','شريط UHMW',d1(ln*L)+' م',o('us'),ln*L*o('us')],['c','شد السلسلة','1',o('tn'),o('tn')],['c','موتور + جيربوكس','1',kp,kp],['c','عمالة تصنيع',d1(hours)+' ساعة',o('hr'),hours*o('hr')],['c','خراطة','4 ساعة',o('tr'),4*o('tr')],['c',mi==0?'دهان':'تلميع وتخليل',d1(fin)+' م²',ms,fin*ms],['c','حواجز جانبية',g?d1(2*L)+' م':'-',o('gp'),g*2*L*o('gp')],['c','مسامير وتجميع','1',o('fs'),o('fs')])}
+ var wd=pv('wd',6),pl=pv('pl',0),pp=pl==1?o('pn'):pl==2?pv('pi'+ki,PI[ki]):0;
+ r.push(['c','لحام',d1(wd)+' ساعة',o('ow'),wd*o('ow')]);if(pl)r.push(['c',PLN[pl],'1',pp,pp]);r.push(['c','النقل والكارتات','-',pv('tc',0),pv('tc',0)],['c','التجميع والتجربة عند العميل','-',pv('ic',0),pv('ic',0)]);
  var cost=0,h='<tr><th>البند</th><th class="n">المقدار</th><th class="n">سعر الوحدة</th><th class="n">التكلفة</th></tr>';
  r.forEach(function(x){if(x[0]=='c')cost+=x[4];
   h+=x[0]=='s'?'<tr class="sec"><td colspan="4">'+x[1]+'</td></tr>':x[0]=='i'?'<tr><td>'+x[1]+'</td><td colspan="3" class="n">'+x[2]+'</td></tr>':'<tr><td>'+x[1]+'</td><td class="n">'+x[2]+'</td><td class="n">'+f(x[3])+'</td><td class="n">'+f(x[4])+'</td></tr>'});
