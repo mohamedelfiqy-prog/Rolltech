@@ -387,6 +387,7 @@ var ov=s*num(o.ovh)/100,ct=s+ov,pf=ct*num(o.profit)/100;return{cats:cats,s:s,ov:
 function custById(id){return db.customers.filter(function(x){return x.id===id})[0]}
 function cn(id){var c=custById(id);return c?c.name:'—'}
 function specName(s){return s.sname||s.project||'بدون اسم'}
+var QST=[['draft','مسودة'],['sent','تم الإرسال'],['neg','تحت التفاوض'],['won','مقبول'],['lost','مرفوض']];
 var E={
 customers:{t:'العملاء',n:'عميل جديد',f:[['name','اسم الشركة (عربي)','text','full'],['nameEn','Company name (English)','text','full'],['addr','العنوان','text','full'],['addrEn','Address (English)','text','full'],['notes','ملاحظات','area','full']],
 lab:function(o){return o.name||'بدون اسم'},
@@ -397,8 +398,8 @@ specs:{t:'المواصفات',n:'مواصفة جديدة',f:[['customer','الع
 lab:specName,sub:function(o){return (o.no||'')+' • '+cn(o.customer)},
 hay:function(o){return [o.no,o.sname,o.snameEn,o.sub,o.subEn,cn(o.customer),(o.secs||[]).map(function(s){return s.rows.map(function(r){return (r.a||'')+' '+(r.v||'')}).join(' ')}).join(' ')].join(' ')}},
 quotes:{t:'عروض الأسعار',n:'عرض سعر جديد',f:[['customer','العميل','cust'],['contact','المسؤول','cont'],['attns','المسؤولين','attns','full'],['sysn','اسم المنظومة (عربي) — في حالة أكثر من سير','text','full'],['sysnEn','System name (English)','text','full'],['no','رقم العرض'],['date','التاريخ','date'],['lang','لغة الطباعة','sel',LANGS],
-['subject','الموضوع (عربي)','text','full'],['subjectEn','Subject (English)','text','full'],['tax','ضريبة القيمة المضافة % (صفر = بدون)','number'],['fmode','شكل العرض المالي (الصفحة الأخيرة)','sel',[['both','مفصل + مجمل'],['detail','مفصل فقط'],['sum','مجمل فقط']]]],
-lab:function(o){return (o.no||'عرض')+' • '+cn(o.customer)},sub:function(o){return 'الإجمالي: '+fmt(total(o).g)},
+['subject','الموضوع (عربي)','text','full'],['subjectEn','Subject (English)','text','full'],['tax','ضريبة القيمة المضافة % (صفر = بدون)','number'],['fmode','شكل العرض المالي (الصفحة الأخيرة)','sel',[['both','مفصل + مجمل'],['detail','مفصل فقط'],['sum','مجمل فقط']]],['st','حالة العرض','sel',QST],['vu','صالح حتى','date'],['fu','تاريخ المتابعة القادمة','date'],['lr','سبب الرفض / ملاحظات المتابعة','text','full']],
+lab:function(o){return (o.no||'عرض')+' • '+cn(o.customer)},sub:function(o){return 'الإجمالي: '+fmt(total(o).g)+qTag(o)},
 hay:function(o){return [o.no,o.date,o.subject,(o.terms2||[]).map(function(t){return t.la+' '+t.a}).join(' '),cn(o.customer),(o.specs||[]).map(function(id){var s=db.specs.filter(function(x){return x.id===id})[0];return s?s.sname+' '+s.sub:''}).join(' '),(o.items||[]).map(function(i){return i.desc+' '+i.descEn}).join(' ')].join(' ')}},
 calcs:{t:'الحاسبة',n:'حساب تكلفة جديد',f:[['name','اسم الحساب / المنتج','text','full'],['customer','العميل','cust'],['date','التاريخ','date'],
 ['','مواصفات المنتج','hd'],['length','طول المنتج (مم)','number'],['width','عرض المنتج (مم)','number'],['h1','ارتفاع البداية (مم)','number'],['h2','ارتفاع النهاية (مم)','number'],['speed','أقصى سرعة (م/د)','number'],['frameMat','خامة الشاسيه'],['drum','قطر الدرفيل (مم)','number'],
@@ -1817,7 +1818,7 @@ function bkB64(s){var b=new TextEncoder().encode(s),r='',i;for(i=0;i<b.length;i+
 function bkUrl(c){return'https://api.github.com/repos/'+c.repo+'/contents/rolltech-backup.json'}
 function bkHd(c,a){return{'Authorization':'Bearer '+c.tok,'Accept':a||'application/vnd.github+json'}}
 function bkEmpty(){var f=db.fin||{};return !db.customers.length&&!db.quotes.length&&!db.calcs.length&&!db.specs.length&&!(f.exp&&f.exp.length)&&!/"v":"[^"]/.test(JSON.stringify(f))}
-function bkHtml(){var c=bkCfg();return'<h2>نسخة احتياطية تلقائية (GitHub)</h2><div class="g"><p class="note full">بتتحفظ نسخة جديدة كل 24 ساعة لما تفتح البرنامج وبتستبدل القديمة. لازم ريبو <b>خاص (Private)</b> مخصص للبيانات بس، وتوكن (Fine-grained) صلاحيته Contents: Read and write على الريبو ده بس. التوكن بيتحفظ على الجهاز ده بس.</p><label class="full">الريبو (اسم_المستخدم/اسم_الريبو)<input dir="ltr" data-bk="repo" placeholder="user/rolltech-data" value="'+esc(c.repo||'')+'"></label><label class="full">التوكن<input type="password" dir="ltr" autocomplete="off" data-bk="tok" placeholder="github_pat_..." value="'+esc(c.tok||'')+'"></label><div class="full bar"><button class="b p" id="bknow">احفظ دلوقتي</button><button class="b" id="bkrest">استرجع من GitHub</button></div><p class="note full" id="bkst">'+(c.last?'آخر نسخة: '+new Date(c.last).toLocaleString('ar-EG'):'لسه مفيش نسخة')+'</p></div>'}
+function bkHtml(){var c=bkCfg();return'<h2>نسخة احتياطية تلقائية (GitHub)</h2><div class="g"><p class="note full">بتتحفظ نسخة جديدة كل 24 ساعة لما تفتح البرنامج وبتستبدل القديمة. لازم ريبو <b>خاص (Private)</b> مخصص للبيانات بس، وتوكن (Fine-grained) صلاحيته Contents: Read and write على الريبو ده بس. التوكن بيتحفظ على الجهاز ده بس.</p><label class="full">الريبو (اسم_المستخدم/اسم_الريبو)<input dir="ltr" data-bk="repo" placeholder="user/rolltech-data" value="'+esc(c.repo||'')+'"></label><label class="full">التوكن<input type="password" dir="ltr" autocomplete="off" data-bk="tok" placeholder="github_pat_..." value="'+esc(c.tok||'')+'"></label><div class="full bar"><button class="b p" id="bknow">احفظ دلوقتي</button><button class="b" id="bkrest">استرجع من GitHub</button></div><p class="note full">التخزين الدائم: <span id="bkpers">'+(bkPers||'...')+'</span></p><p class="note full" id="bkst">'+(c.last?'آخر نسخة: '+new Date(c.last).toLocaleString('ar-EG'):'لسه مفيش نسخة')+'</p></div>'}
 function bkRun(manual){var c=bkCfg();
  if(!c.tok||!c.repo){if(manual)bkSt('اكتب الريبو والتوكن الأول',1);return}
  if(bkEmpty()&&(!manual||!confirm('البيانات فاضية. ده هيستبدل النسخة المحفوظة بنسخة فاضية. متأكد؟')))return;
@@ -1829,11 +1830,11 @@ function bkRun(manual){var c=bkCfg();
 function bkRestore(){var c=bkCfg();if(!c.tok||!c.repo){bkSt('اكتب الريبو والتوكن الأول',1);return}
  bkSt('جاري التحميل...');
  fetch(bkUrl(c),{headers:bkHd(c,'application/vnd.github.raw+json'),cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(s){
-  var i=document.getElementById('imp'),dt=new DataTransfer();dt.items.add(new File([s],'rolltech-backup.json',{type:'application/json'}));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));bkSt('')
+  var i=document.getElementById('imp');if(!i){i=document.createElement('input');i.type='file';i.id='imp';i.style.display='none';document.body.appendChild(i)}var c2=bkCfg();c2.last=Date.now();bkSave(c2);var sy=document.getElementById('bksy');if(sy)sy.remove();var dt=new DataTransfer();dt.items.add(new File([s],'rolltech-backup.json',{type:'application/json'}));i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));bkSt('')
  }).catch(function(e){bkSt('تعذر الاسترجاع ('+e+')',1)})}
 document.addEventListener('input',function(e){var x=e.target;if(x.dataset&&x.dataset.bk!==undefined){var c=bkCfg();c[x.dataset.bk]=x.value.trim();bkSave(c)}});
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='bknow')bkRun(true);else if(b.id==='bkrest')bkRestore()});
-function bkAuto(){var c=bkCfg();if(c.tok&&c.repo&&(!c.last||Date.now()-c.last>864e5))bkRun(false)}
+function bkAuto(){var c=bkCfg();if(!c.tok||!c.repo)return;if(Date.now()-(window.__bkc||0)<3e5)return;window.__bkc=Date.now();bkRemoteDate(c).then(function(rd){if(rd>(c.last||0)+12e4){if(!window.__bksk)bkSyncBanner();return}if(!c.last||Date.now()-c.last>864e5)bkRun(false)})}
 setTimeout(bkAuto,5000);setInterval(bkAuto,1800000);document.addEventListener('visibilitychange',function(){if(!document.hidden)bkAuto()});
 
 /* ========== التسعير: كل أنواع السيور، تختار النوع وتفتح الحاسبة تحته ========== */
@@ -1867,7 +1868,7 @@ function priceView(){var ty=pv('ty',0),en=PT[ty][1],h='<h2>التسعير</h2><d
  PK.forEach(function(m,i){h+='<label>'+m[0]+' ك.و'+pcI('pi'+i,PI[i])+'</label>'});
  h+='<b class="full">بنود أخرى</b>';
  PO.forEach(function(o){if(o[3]=='a'||o[3].indexOf(en)>=0)h+='<label>'+o[1]+pcI('o'+o[0],o[2])+'</label>'});
- h+='</div></details><h2>جدول التكلفة</h2><div class="pcw"><table class="pct" id="pcout"></table></div><div class="bar"><button class="b p" id="pcq">تحويل لعرض سعر (السعر النهائي فقط)</button></div>';
+ h+='</div></details><h2>جدول التكلفة</h2><div class="pcw"><table class="pct" id="pcout"></table></div><div class="bar"><button class="b p" id="pcq">تحويل لعرض سعر (السعر النهائي فقط)</button></div>'+pcsHtml();
  $('#m').innerHTML=h;if(en=='m'||en=='d')['W','H','th','lg','bq','wh'].concat(en=='d'?['kw']:[]).forEach(function(k){var i=document.querySelector('[data-pc="'+k+'"]');if(i&&i.parentNode)i.parentNode.remove()});if(en=='o')['W','H','th','lg'].forEach(function(k){var i=document.querySelector('[data-pc="'+k+'"]');if(i&&i.parentNode)i.parentNode.remove()});pcOut()}
 function pcOut(){var ty=pv('ty',0),en=PT[ty][1],mi=pv('mt',0),kv=pv('kw',en=='o'?5:3),ki=Math.max(0,kv-1),nm=kv==0,tp=pv('t'+ty,PT[ty][2]),mp=pv('mp'+mi,PM[mi][1]),mk=pv('mk'+mi,PM[mi][2])||1,ms=pv('ms'+mi,PM[mi][3]),kp=pv('k'+ki,PK[ki][1]);
  var o=function(k){var d=PO.filter(function(x){return x[0]==k})[0];return pv('o'+k,d[2])},f=function(x){return Math.round(x).toLocaleString('en-US')},d1=function(x){return(Math.round(x*10)/10).toLocaleString('en-US')};
@@ -1931,15 +1932,15 @@ function pcOut(){var ty=pv('ty',0),en=PT[ty][1],mi=pv('mt',0),kv=pv('kw',en=='o'
  r.forEach(function(x){if(x[0]=='c')cost+=x[4];
   h+=x[0]=='s'?'<tr class="sec"><td colspan="4">'+x[1]+'</td></tr>':x[0]=='i'?'<tr><td>'+x[1]+'</td><td colspan="3" class="n">'+x[2]+'</td></tr>':'<tr><td>'+x[1]+'</td><td class="n">'+x[2]+'</td><td class="n">'+f(x[3])+'</td><td class="n">'+f(x[4])+'</td></tr>'});
  h+='<tr class="tot"><td colspan="3">إجمالي التكلفة (بدون ربح)</td><td class="n">'+f(cost)+'</td></tr><tr><td colspan="3">قيمة الربح ('+mg+'%)</td><td class="n">'+f(cost*mg/100)+'</td></tr><tr class="sell"><td colspan="3">سعر البيع (بهامش ربح)</td><td class="n">'+f(cost*(1+mg/100))+'</td></tr>';
- pcLast={sell:cost*(1+mg/100),nm:PT[ty][0],mat:tn,L:L,Wc:Wc,Hc:Hc,bt:en=='b'?pv('bt',3):0,kw:(nm||en=='x'||en=='r'&&!PT[ty][4])?0:PK[ki][0],m:en=='m',Hm:en=='m'?Hm:0,H2c:en=='x'?H2*100:Hc,acc:acc};
+ pcLast={sell:cost*(1+mg/100),cost:cost,mg:mg,nm:PT[ty][0],mat:tn,L:L,Wc:Wc,Hc:Hc,bt:en=='b'?pv('bt',3):0,kw:(nm||en=='x'||en=='r'&&!PT[ty][4])?0:PK[ki][0],m:en=='m',Hm:en=='m'?Hm:0,H2c:en=='x'?H2*100:Hc,acc:acc};
  if(en=='o'){pcLast.o=1;pcLast.ocap=Math.round(kgph);pcLast.om=[oL,oW/100,oH/100]}
  if(en=='d'){pcLast.kw=Math.round(pel*10)/10;pcLast.d=1;pcLast.cap=dc;pcLast.dm=[Lc,Wd,Hd]}
  var e=document.getElementById('pcout');if(e)e.innerHTML=h}
 function d1q(x){return Math.round(x*10)/10}
 function pcToQuote(){pcOut();var P=pcLast,s=presetSecs();function set(i,j,v){if(v)s[i].rows[j].v=String(v)}function mm(v){return fmt(Math.round(v))+' mm'}
  set(0,0,mm(P.L*1000));if(P.d){set(0,0,mm(P.dm[0]*1000));set(0,1,mm(P.dm[1]*1000));set(0,2,mm(P.dm[2]*1000))}else if(P.o){set(0,0,mm(P.om[0]*1000));set(0,1,mm(P.om[1]*1000));set(0,2,mm(P.om[2]*1000))}else if(P.m)set(0,2,mm(P.Hm*1000));else{set(0,1,mm(P.Wc*10));set(0,2,mm(P.Hc*10));set(0,3,mm((P.H2c||P.Hc)*10));set(2,0,mm(P.Wc*10))}set(1,0,P.mat);if(P.bt)set(2,1,P.bt+' mm');if(!P.d&&!P.o){set(2,2,P.nm);set(2,3,P.nm)}if(P.kw)set(3,1,P.kw+' kW');if(P.acc.length)s[4].rows=P.acc.map(function(a){return{a:a,e:''}});
- var sp={id:uid(),no:'RT-'+year()+'-'+pad(db.specs.length+1),date:today(),customer:'',contact:'',lang:'ar',sname:P.nm,snameEn:'',sub:'',subEn:'',secs:s,imgs:[]};db.specs.unshift(sp);
- var q={id:uid(),no:'Q-'+year()+'-'+pad(db.quotes.length+1),date:today(),customer:'',contact:'',lang:'ar',tax:0,specs:[sp.id],items:[{desc:P.nm+' - '+(P.d?'سعة '+P.cap+' كجم/دفعة':P.o?'طاقة '+P.ocap+' كجم/ساعة':P.m?'طول المسار '+d1q(P.L)+' م':d1q(P.L)+' م × '+P.Wc+' سم'),descEn:'',qty:1,unit:'',price:Math.round(P.sell)}],subject:P.nm,tname:P.nm,tlen:P.d||P.o?'':d1q(P.L),tsuf:P.d?'بسعة '+P.cap+' كجم':P.o?'بطاقة '+P.ocap+' كجم/ساعة':'',terms2:defTerms()};
+ var sp={id:uid(),no:'RT-'+year()+'-'+pad(db.specs.length+1),date:today(),customer:pcCu(),contact:'',lang:'ar',sname:P.nm,snameEn:'',sub:'',subEn:'',secs:s,imgs:[]};db.specs.unshift(sp);
+ var q={id:uid(),no:'Q-'+year()+'-'+pad(db.quotes.length+1),date:today(),customer:pcCu(),contact:'',lang:'ar',tax:0,specs:[sp.id],items:[{desc:P.nm+' - '+(P.d?'سعة '+P.cap+' كجم/دفعة':P.o?'طاقة '+P.ocap+' كجم/ساعة':P.m?'طول المسار '+d1q(P.L)+' م':d1q(P.L)+' م × '+P.Wc+' سم'),descEn:'',qty:1,unit:'',price:Math.round(P.sell)}],subject:P.nm,tname:P.nm,tlen:P.d||P.o?'':d1q(P.L),tsuf:P.d?'بسعة '+P.cap+' كجم':P.o?'بطاقة '+P.ocap+' كجم/ساعة':'',terms2:defTerms()};
  db.quotes.unshift(q);wr();tab='quotes';edit=q.id;cur=clone(q);pushH();render()}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&b.id==='pcq'&&tab==='pricing')pcToQuote()});
 
@@ -1993,6 +1994,35 @@ document.addEventListener('input',function(e){var x=e.target;if(tab!=='rnd'||!x.
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||tab!=='rnd')return;
  if(b.id==='rndai')rndAI();else if(b.id==='rndcsv'){var r=rndD().res;if(!r||!r.bom)return;var q=function(v){return'"'+String(v==null?'':v).replace(/"/g,'""')+'"'},s='\ufeff'+['م','المجموعة','البند','المواصفة','الكمية','الوحدة','التكلفة التقديرية (ج)'].map(q).join(',')+'\n'+r.bom.map(function(x,i){return[x.no||i+1,x.group,x.item,x.spec,x.qty,x.unit,x.cost_egp].map(q).join(',')}).join('\n');dl(s,'BOM-'+(r.title||'rnd').replace(/[\\/:*?"<>|]/g,' ')+'.csv','text/csv')}});
 
+/* ========== (1) حماية البيانات: تخزين دائم + تنبيه نسخة أحدث على GitHub ========== */
+var bkPers='';try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(function(ok){bkPers=ok?'مفعّل ✔':'مش مفعّل (Chrome بيمنحه غالباً لما تضيف البرنامج للشاشة الرئيسية وتستخدمه)';var e=document.getElementById('bkpers');if(e)e.textContent=bkPers})}catch(e){}
+function bkRemoteDate(c){return fetch('https://api.github.com/repos/'+c.repo+'/commits?path=rolltech-backup.json&per_page=1',{headers:bkHd(c),cache:'no-store'}).then(function(r){return r.ok?r.json():[]}).then(function(a){return a&&a[0]?new Date(a[0].commit.committer.date).getTime():0}).catch(function(){return 0})}
+function bkSyncBanner(){if(document.getElementById('bksy'))return;var d=document.createElement('div');d.id='bksy';d.style.cssText='position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:9999;background:#fff3cf;color:#6b4700;border:1px solid #e0a100;border-radius:10px;padding:10px;display:flex;gap:8px;align-items:center;font-size:14px';d.innerHTML='<span style="flex:1">في نسخة أحدث على GitHub (غالباً من جهاز تاني). استرجعها قبل ما تكمل.</span><button class="b p" id="bksr">استرجع الأحدث</button><button class="b" id="bksn">تجاهل</button>';document.body.appendChild(d)}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='bksr')bkRestore();else if(b.id==='bksn'){window.__bksk=1;var d=document.getElementById('bksy');if(d)d.remove()}});
+/* ========== (2) التسعيرات المحفوظة بأسماء ========== */
+function pcCu(){var s=document.getElementById('pcsc');return s?s.value:''}
+function pcsHtml(){var L=db.pcs||[];return'<h2>حفظ التسعير</h2><div class="g"><label>اسم التسعير<input id="pcsn" placeholder="مثال: سير رولات - شركة كذا"></label><label>العميل (اختياري)<select id="pcsc"><option value="">—</option>'+custOpts('')+'</select></label></div><div class="bar"><button class="b p" id="pcsv">حفظ التسعير</button></div>'+(L.length?'<h2>التسعيرات المحفوظة ('+L.length+')</h2><div class="pcw"><table class="pct"><tr><th></th><th>الاسم</th><th>النوع</th><th class="n">سعر البيع</th><th></th></tr>'+L.map(function(r){return'<tr><td><input type="checkbox" data-pcs="'+r.id+'" style="width:auto"></td><td style="white-space:normal">'+esc(r.name)+'<br><small>'+esc(r.date||'')+(r.cust?' • '+esc(cn(r.cust)):'')+'</small></td><td style="white-space:normal">'+esc(r.nm)+'</td><td class="n">'+Math.round(r.sell).toLocaleString('en-US')+'</td><td><button class="b" data-pco="'+r.id+'">فتح</button> <button class="b" data-pcd="'+r.id+'">حذف</button></td></tr>'}).join('')+'</table></div><div class="bar"><button class="b" id="pccm">قارن المحدد</button></div><div id="pccmp"></div>':'')+'<p class="note">فتح تسعير محفوظ بيرجّع أسعاره ومدخلاته وقت الحفظ.</p>'}
+/* ========== (3) متابعة العروض ========== */
+function qDue(o){return (o.st==='sent'||o.st==='neg')&&o.fu&&o.fu<=today()}
+function qExp(o){return (!o.st||o.st==='draft'||o.st==='sent'||o.st==='neg')&&o.vu&&o.vu<today()}
+function qTag(o){var s=o.st||'draft',l=QST.filter(function(x){return x[0]===s})[0][1];return' • '+l+(qDue(o)?' • ⏰ متابعة':'')+(qExp(o)?' • ⛔ منتهي':'')}
+var qsf='';
+function qMatch(o){return !qsf||(qsf==='due'?(qDue(o)||qExp(o)):(o.st||'draft')===qsf)}
+function qStats(){var a=db.quotes,c={all:a.length,draft:0,sent:0,neg:0,won:0,lost:0,due:0},v={won:0,open:0};a.forEach(function(o){var s=o.st||'draft';c[s]++;if(qDue(o)||qExp(o))c.due++;var g=total(o).g;if(s==='won')v.won+=g;else if(s==='sent'||s==='neg')v.open+=g});var wp=c.won+c.lost?Math.round(c.won*100/(c.won+c.lost)):0,ch=function(k,l,n){return'<button class="b'+(qsf===k?' p':'')+'" data-qs="'+k+'">'+l+' ('+n+')</button>'};
+ return'<div class="pcw"><div style="display:flex;flex-wrap:wrap;gap:6px">'+ch('','الكل',c.all)+ch('draft','مسودة',c.draft)+ch('sent','مُرسل',c.sent)+ch('neg','تفاوض',c.neg)+ch('won','مقبول',c.won)+ch('lost','مرفوض',c.lost)+ch('due','⏰ محتاج متابعة',c.due)+'</div><p class="note">نسبة القبول: '+wp+'% • مقبول: '+fmt(v.won)+' • مفتوح (مرسل وتفاوض): '+fmt(v.open)+'</p></div>'}
+var _lv=listView;listView=function(){_lv();if(tab!=='quotes')return;var m=$('#m');m.insertAdjacentHTML('afterbegin',qStats());if(qsf)Array.prototype.forEach.call(m.querySelectorAll('.item[data-o]'),function(el){var o=db.quotes.filter(function(x){return x.id===el.dataset.o})[0];if(o&&!qMatch(o))el.style.display='none'})};
+var _hv=homeView;homeView=function(){_hv();var d=db.quotes.filter(function(o){return qDue(o)||qExp(o)});if(!d.length)return;$('#m').insertAdjacentHTML('afterbegin','<div class="pcw" style="border-color:#e0a100"><b>⏰ عروض محتاجة متابعة ('+d.length+')</b>'+d.slice(0,6).map(function(o){return'<div style="margin-top:6px"><button class="b" data-rq="'+o.id+'" style="width:100%;text-align:right">'+esc((o.no||'عرض')+' • '+cn(o.customer))+qTag(o)+'</button></div>'}).join('')+'</div>')};
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var D=b.dataset||{};
+ if(D.qs!==undefined){qsf=D.qs;render();return}
+ if(D.rq){var o=db.quotes.filter(function(x){return x.id===D.rq})[0];if(o){tab='quotes';edit=o.id;cur=clone(o);pushH();render()}return}
+ if(tab!=='pricing')return;
+ if(b.id==='pcsv'){pcOut();var P=pcLast,n=document.getElementById('pcsn').value.trim()||P.nm+' - '+today(),c=pcCu(),r={id:uid(),name:n,date:today(),cust:c,ty:pv('ty',0),nm:P.nm,cost:P.cost,sell:P.sell,mg:P.mg,vals:JSON.parse(JSON.stringify(pcS()))};(db.pcs||(db.pcs=[])).unshift(r);wr();priceView();var s=document.getElementById('pcsc');if(s)s.value=c}
+ else if(D.pco){var r2=(db.pcs||[]).filter(function(x){return x.id===D.pco})[0];if(r2){db.set.pc=JSON.parse(JSON.stringify(r2.vals));wr();priceView();var s2=document.getElementById('pcsc');if(s2&&r2.cust)s2.value=r2.cust;window.scrollTo(0,0)}}
+ else if(D.pcd){if(pinOk()){db.pcs=(db.pcs||[]).filter(function(x){return x.id!==D.pcd});wr();priceView()}}
+ else if(b.id==='pccm'){var ids=Array.prototype.map.call(document.querySelectorAll('[data-pcs]:checked'),function(x){return x.dataset.pcs}),R=(db.pcs||[]).filter(function(x){return ids.indexOf(x.id)>=0});if(R.length<2){alert('اختار تسعيرين على الأقل');return}
+  var f=function(x){return Math.round(x).toLocaleString('en-US')},base=R[0].sell;document.getElementById('pccmp').innerHTML='<div class="pcw"><table class="pct"><tr><th>الاسم</th><th>النوع</th><th class="n">التكلفة</th><th class="n">سعر البيع</th><th class="n">الهامش</th><th class="n">الفرق عن الأول</th></tr>'+R.map(function(x,i){return'<tr><td style="white-space:normal">'+esc(x.name)+'</td><td style="white-space:normal">'+esc(x.nm)+'</td><td class="n">'+f(x.cost)+'</td><td class="n">'+f(x.sell)+'</td><td class="n">'+x.mg+'%</td><td class="n">'+(i?(x.sell>=base?'+':'')+f(x.sell-base):'—')+'</td></tr>'}).join('')+'</table></div>'}});
+
+setTimeout(function(){if(tab==='home')render()},0);
 })();
 </script>
 </body>
